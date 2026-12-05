@@ -13,7 +13,7 @@ const GOOGLE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 
 // Dedicated folder name in the private Google Drive account
-const FOLDER_NAME = 'Cakexperiment Masterclass Videos';
+const FOLDER_NAME = 'Strem Masterclass Videos';
 
 // Active upload sessions map: sessionToken -> { resumableUrl, lessonId, courseId, moduleId, filename, size, mimeType, deferLessonUpdate, createdAt }
 const activeUploadSessions = new Map<string, {
@@ -64,13 +64,13 @@ export function getDriveOAuthRedirectUri(req: IncomingMessage): string {
   if (host.includes('localhost') || host.includes('127.0.0.1')) {
     return 'http://localhost:5173/api/admin/storage/google-drive/callback';
   }
-  if (host.includes('thecakexperiment.com')) {
-    return 'https://thecakexperiment.com/api/admin/storage/google-drive/callback';
+  if (host.includes('strem.com')) {
+    return 'https://strem.com/api/admin/storage/google-drive/callback';
   }
   if (host.includes('vercel.app')) {
     return `https://${host}/api/admin/storage/google-drive/callback`;
   }
-  const appBase = process.env.APP_BASE_URL || 'https://thecakexperiment.com';
+  const appBase = process.env.APP_BASE_URL || 'https://strem.com';
   return `${appBase.replace(/\/$/, '')}/api/admin/storage/google-drive/callback`;
 }
 
@@ -153,7 +153,7 @@ export async function getValidDriveAccessToken(): Promise<{ accessToken: string;
 }
 
 /**
- * Locates or creates the dedicated Cakexperiment folder in Google Drive.
+ * Locates or creates the dedicated Strem folder in Google Drive.
  */
 async function ensureDriveFolder(accessToken: string): Promise<string> {
   const query = encodeURIComponent(`name='${FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
@@ -178,13 +178,13 @@ async function ensureDriveFolder(accessToken: string): Promise<string> {
     body: JSON.stringify({
       name: FOLDER_NAME,
       mimeType: 'application/vnd.google-apps.folder',
-      description: 'Private Cakexperiment Masterclass Video Repository'
+      description: 'Private Strem Masterclass Video Repository'
     })
   });
 
   if (!createRes.ok) {
     const errText = await createRes.text();
-    throw new Error(`Failed to create Cakexperiment video folder: ${errText}`);
+    throw new Error(`Failed to create Strem video folder: ${errText}`);
   }
 
   const created = (await createRes.json()) as { id: string };
@@ -253,7 +253,7 @@ export async function handleDriveAuth(
   res.setHeader('Location', authUrl.toString());
   res.setHeader(
     'Set-Cookie',
-    `cakexperiment_drive_state=${nonce}; HttpOnly; Path=/; SameSite=Lax; Max-Age=600${secureFlag}`
+    `strem_drive_state=${nonce}; HttpOnly; Path=/; SameSite=Lax; Max-Age=600${secureFlag}`
   );
   res.end();
 }
@@ -341,7 +341,7 @@ export async function handleDriveCallback(
     }
 
     // Identify connected email
-    let connectedEmail = 'storage@thecakexperiment.com';
+    let connectedEmail = 'storage@strem.com';
     try {
       const userinfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
         headers: { Authorization: `Bearer ${tokenData.access_token}` }
@@ -531,15 +531,15 @@ export async function handleInitiateUpload(
 
   const { accessToken, folderId } = await getValidDriveAccessToken();
 
-  // Create clean internal filename: cakexperiment-course-lesson-[timestamp].[ext]
+  // Create clean internal filename: strem-course-lesson-[timestamp].[ext]
   const cleanExt = ext || 'mp4';
-  const internalFilename = `cakexperiment-${lessonId}-${Date.now()}.${cleanExt}`;
+  const internalFilename = `strem-${lessonId}-${Date.now()}.${cleanExt}`;
 
   // Initiate resumable upload with Google Drive API
   const metadata = {
     name: internalFilename,
     parents: folderId ? [folderId] : undefined,
-    description: `Cakexperiment Lesson Video | Original: ${filename}`
+    description: `Strem Lesson Video | Original: ${filename}`
   };
 
   const initHeaders: Record<string, string> = {

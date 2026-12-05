@@ -58,7 +58,7 @@ export const ShippingPolicy: React.FC = () => {
               1. Delivery Coverage
             </h2>
             <p style={{ color: 'var(--text-muted)', margin: 0 }}>
-              Cakexperiment Studio delivers physical bakery merchandise and curated gift hampers to all serviceable postal pincodes across the Republic of India through premier logistics partners including Blue Dart, Delhivery, DTDC, and India Post Speed Post.
+              Strem Studio delivers physical bakery merchandise and curated gift hampers to all serviceable postal pincodes across the Republic of India through premier logistics partners including Blue Dart, Delhivery, DTDC, and India Post Speed Post.
             </p>
           </section>
 
@@ -116,7 +116,7 @@ export const ShippingPolicy: React.FC = () => {
               Studio Fulfillment Inquiries
             </h3>
             <p style={{ color: 'var(--text-muted)', margin: 0 }}>
-              For custom delivery dates, address updates before dispatch, or corporate bulk gifting inquiries, contact our dispatch concierge at <strong>info.cakexperiment@gmail.com</strong> or phone <strong>+91 73974 36722 / +91 93630 36722</strong>.
+              For custom delivery dates, address updates before dispatch, or corporate bulk gifting inquiries, contact our dispatch concierge at <strong>info.strem@gmail.com</strong> or phone <strong>+91 73974 36722 / +91 93630 36722</strong>.
             </p>
           </section>
         </div>

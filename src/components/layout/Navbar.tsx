@@ -201,13 +201,9 @@ export const Navbar: React.FC = () => {
       <header className={`floating-navbar-wrapper ${isScrolled ? 'is-scrolled' : ''}`}>
         <div className="floating-navbar-box" style={{ position: 'relative' }}>
           
-          {/* Brand Logo */}
+          {/* Brand Name */}
           <Link to="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0 }}>
-            <img
-              src="/images/logo.png"
-              alt="CakeXperiment - Celebrating Flavours"
-              className="navbar-brand-logo"
-            />
+            <span className="navbar-brand-text">Strem</span>
           </Link>
 
           {/* Desktop Navigation — centered to the curved rectangular bar */}
@@ -521,18 +517,20 @@ export const Navbar: React.FC = () => {
 
       {/* Comprehensive Responsive Style Architecture */}
       <style>{`
-        /* Brand Logo Sizing */
-        .navbar-brand-logo {
-          height: 54px;
-          width: auto;
-          max-width: 220px;
-          object-fit: contain;
+        /* Brand Wordmark Sizing */
+        .navbar-brand-text {
+          font-family: var(--font-display);
+          font-size: 1.95rem;
+          font-weight: 600;
+          color: var(--color-plum);
+          letter-spacing: 0.02em;
+          line-height: 1;
           display: block;
-          mix-blend-mode: multiply;
-          transition: transform 0.25s ease;
+          transition: transform 0.25s ease, color 0.25s ease;
         }
-        .navbar-brand-logo:hover {
+        .navbar-brand-text:hover {
           transform: scale(1.03);
+          color: var(--color-berry);
         }
 
         /* Nav actions container */

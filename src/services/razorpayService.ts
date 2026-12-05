@@ -1,5 +1,5 @@
 /**
- * Cakexperiment Studio - Official Razorpay Integration Service
+ * Strem Studio - Official Razorpay Integration Service
  * Supports unified checkout for Masterclasses, Bakery Products, and Luxury Hampers
  */
 
@@ -35,7 +35,7 @@ export interface RazorpaySuccessResponse {
 }
 
 // Key ID is read from VITE_RAZORPAY_KEY_ID in Vercel / .env environment variables
-const DEFAULT_KEY_ID = (import.meta as any).env?.VITE_RAZORPAY_KEY_ID || 'rzp_test_cakexperiment';
+const DEFAULT_KEY_ID = (import.meta as any).env?.VITE_RAZORPAY_KEY_ID || 'rzp_test_strem';
 
 export const razorpayService = {
   isSdkLoaded(): boolean {
@@ -63,7 +63,7 @@ export const razorpayService = {
     let useSandboxFallback = false;
 
     if (!resolvedOrderId) {
-      const token = typeof localStorage !== 'undefined' ? localStorage.getItem('cakexperiment_auth_token') : null;
+      const token = typeof localStorage !== 'undefined' ? localStorage.getItem('strem_auth_token') : null;
       const orderResp = await fetch('/api/orders/razorpay/create-order', {
         method: 'POST',
         headers: {
@@ -108,9 +108,8 @@ export const razorpayService = {
         key: resolvedKeyId,
         amount: amountInPaise,
         currency: 'INR',
-        name: 'Cakexperiment Academy & Atelier',
+        name: 'Strem Academy & Atelier',
         description: options.name || 'Artisan Bakery Purchase',
-        image: '/images/logo.png',
         order_id: resolvedOrderId && resolvedOrderId.startsWith('order_') ? resolvedOrderId : undefined,
         prefill: {
           name: options.prefill?.name || '',
@@ -164,7 +163,7 @@ export const razorpayService = {
     // Fallback sandbox simulation for local dev or if key is in test mode
     const mockPaymentId = `pay_sim_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const confirm = window.confirm(
-      `[Razorpay Checkout Sandbox]\n\nMerchant: Cakexperiment Academy\nItem: ${options.name}\nAmount: ₹${options.amount}\n\nClick OK to simulate SUCCESSFUL payment.`
+      `[Razorpay Checkout Sandbox]\n\nMerchant: Strem Academy\nItem: ${options.name}\nAmount: ₹${options.amount}\n\nClick OK to simulate SUCCESSFUL payment.`
     );
     if (confirm) {
       await options.onSuccess({

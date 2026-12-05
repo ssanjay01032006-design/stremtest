@@ -53,7 +53,7 @@ export const CourseDetail: React.FC = () => {
       (driveFileId && lessonId ? `/api/videos/stream/${lessonId}` : '');
     if (!base) return '';
     if (base.startsWith('/api/videos/stream/')) {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('cakexperiment_auth_token') : null;
+      const token = typeof window !== 'undefined' ? localStorage.getItem('strem_auth_token') : null;
       if (token && !base.includes('token=')) {
         const sep = base.includes('?') ? '&' : '?';
         return `${base}${sep}token=${encodeURIComponent(token)}`;
@@ -924,7 +924,7 @@ export const CourseDetail: React.FC = () => {
                 {
                   icon: <Award size={20} color="var(--color-berry)" />,
                   title: 'Certificate of Completion',
-                  desc: 'Official accredited Cakexperiment Studio Diploma upon completing your cake milestone'
+                  desc: 'Official accredited Strem Studio Diploma upon completing your cake milestone'
                 },
                 {
                   icon: <Video size={20} color="var(--color-berry)" />,

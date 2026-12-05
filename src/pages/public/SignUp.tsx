@@ -69,11 +69,8 @@ export const SignUp: React.FC = () => {
         {/* Brand Header */}
         <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
           <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem', textDecoration: 'none', marginBottom: '1rem' }}>
-            <div style={{ width: '42px', height: '42px', borderRadius: '50%', backgroundColor: 'var(--color-blush)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-berry)' }}>
-              <Cake size={22} />
-            </div>
             <span style={{ fontFamily: 'var(--font-display)', fontSize: '2.2rem', fontWeight: 600, color: 'var(--color-plum)' }}>
-              Cakexperiment
+              Strem
             </span>
           </Link>
           <h1 style={{ fontSize: '1.8rem', color: 'var(--color-plum)', marginBottom: '0.4rem' }}>
@@ -197,7 +194,7 @@ export const SignUp: React.FC = () => {
                 style={{ accentColor: 'var(--color-berry)', width: '16px', height: '16px', marginTop: '3px' }}
               />
               <label htmlFor="agreeTerms" style={{ fontSize: '0.82rem', color: 'var(--text-muted)', lineHeight: 1.5, cursor: 'pointer' }}>
-                I agree to the Cakexperiment Terms of Learning and acknowledge that student records are persisted in local browser storage during this preview.
+                I agree to the Strem Terms of Learning and acknowledge that student records are persisted in local browser storage during this preview.
               </label>
             </div>
 

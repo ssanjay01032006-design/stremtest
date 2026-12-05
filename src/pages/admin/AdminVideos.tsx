@@ -96,7 +96,7 @@ export const AdminVideos: React.FC = () => {
   // Fetch live courses + modules + lessons from Neon PostgreSQL
   const fetchLiveCourses = async () => {
     try {
-      const token = localStorage.getItem('cakexperiment_auth_token');
+      const token = localStorage.getItem('strem_auth_token');
       const res = await fetch('/api/admin/courses', {
         credentials: 'include',
         headers: token ? { Authorization: `Bearer ${token}` } : {}
@@ -145,7 +145,7 @@ export const AdminVideos: React.FC = () => {
     setCourses(prev => prev.map(c => (c.id === updatedCourse.id ? payload : c)));
 
     try {
-      const token = localStorage.getItem('cakexperiment_auth_token');
+      const token = localStorage.getItem('strem_auth_token');
       const res = await fetch(`/api/admin/courses/${encodeURIComponent(updatedCourse.id)}`, {
         method: 'PUT',
         credentials: 'include',

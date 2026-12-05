@@ -34,7 +34,7 @@ export interface MediaAsset {
 }
 
 function getAuthHeaders(extra: Record<string, string> = {}): Record<string, string> {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('cakexperiment_auth_token') : null;
+  const token = typeof window !== 'undefined' ? localStorage.getItem('strem_auth_token') : null;
   return {
     ...extra,
     ...(token ? { Authorization: `Bearer ${token}` } : {})

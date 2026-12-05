@@ -38,20 +38,20 @@ function sanitizeRedirectPath(target: string | null | undefined): string {
 /**
  * Dynamically resolves the OAuth redirect URI matching Google Cloud Console config:
  * - Local: http://localhost:5173/api/auth/callback/google
- * - Production: https://thecakexperiment.com/api/auth/callback/google
+ * - Production: https://strem.com/api/auth/callback/google
  */
 export function getGoogleOAuthRedirectUri(req: IncomingMessage): string {
   const host = (req.headers['x-forwarded-host'] as string) || req.headers.host || '';
   if (host.includes('localhost') || host.includes('127.0.0.1')) {
     return 'http://localhost:5173/api/auth/callback/google';
   }
-  if (host.includes('thecakexperiment.com')) {
-    return 'https://thecakexperiment.com/api/auth/callback/google';
+  if (host.includes('strem.com')) {
+    return 'https://strem.com/api/auth/callback/google';
   }
   if (host.includes('vercel.app')) {
     return `https://${host}/api/auth/callback/google`;
   }
-  const appBase = process.env.APP_BASE_URL || 'https://thecakexperiment.com';
+  const appBase = process.env.APP_BASE_URL || 'https://strem.com';
   return `${appBase.replace(/\/$/, '')}/api/auth/callback/google`;
 }
 
@@ -260,7 +260,7 @@ export async function handleGoogleAuth(
   res.setHeader('Location', authUrl.toString());
   res.setHeader(
     'Set-Cookie',
-    `cakexperiment_oauth_state=${nonce}; HttpOnly; Path=/; SameSite=Lax; Max-Age=600${cookieFlags}`
+    `strem_oauth_state=${nonce}; HttpOnly; Path=/; SameSite=Lax; Max-Age=600${cookieFlags}`
   );
   res.end();
 }
@@ -308,7 +308,7 @@ export async function handleGoogleCallback(
 
   // Verify State & CSRF Cookie
   const cookies = parseCookies(req);
-  const cookieNonce = cookies['cakexperiment_oauth_state'];
+  const cookieNonce = cookies['strem_oauth_state'];
   const stateValidation = verifyOAuthState(state, clientSecret, cookieNonce);
 
   if (!stateValidation.valid) {
@@ -341,7 +341,7 @@ export async function handleGoogleCallback(
     const googleSub = String(profile.sub || idClaims.sub || '').trim();
     const email = String(profile.email || idClaims.email || '').trim().toLowerCase();
     const emailVerified = Boolean(profile.email_verified ?? idClaims.email_verified);
-    const name = String(profile.name || idClaims.name || email.split('@')[0] || 'Cakexperiment Baker').trim();
+    const name = String(profile.name || idClaims.name || email.split('@')[0] || 'Strem Baker').trim();
     const picture = profile.picture || idClaims.picture || '';
 
     if (!googleSub) {
@@ -415,7 +415,7 @@ export async function handleGoogleCallback(
 
         await sql`
           INSERT INTO user_profiles (user_id, avatar, bio)
-          VALUES (${newUserId}, ${picture || ''}, 'Enthusiastic baker learning with Cakexperiment.')
+          VALUES (${newUserId}, ${picture || ''}, 'Enthusiastic baker learning with Strem.')
           ON CONFLICT (user_id) DO UPDATE SET avatar = COALESCE(NULLIF(user_profiles.avatar, ''), EXCLUDED.avatar);
         `;
 
@@ -477,8 +477,8 @@ export async function handleGoogleCallback(
     // Set session cookie & clear oauth state cookie
     res.statusCode = 302;
     res.setHeader('Set-Cookie', [
-      `cakexperiment_session=${sessionToken}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${7 * 24 * 3600}${secureFlag}`,
-      `cakexperiment_oauth_state=; HttpOnly; Path=/; Max-Age=0`
+      `strem_session=${sessionToken}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${7 * 24 * 3600}${secureFlag}`,
+      `strem_oauth_state=; HttpOnly; Path=/; Max-Age=0`
     ]);
 
     // Append token query param as client-side fallback

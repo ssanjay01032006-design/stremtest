@@ -57,7 +57,7 @@ export const MyPurchases: React.FC = () => {
 
   const fetchOrders = async () => {
     try {
-      const token = localStorage.getItem('cakexperiment_auth_token');
+      const token = localStorage.getItem('strem_auth_token');
       const res = await fetch('/api/user/orders', {
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
@@ -493,7 +493,7 @@ export const MyPurchases: React.FC = () => {
               </div>
 
               <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontStyle: 'italic', textAlign: 'center' }}>
-                Issued by Cakexperiment Studio Academy, Whitefield, Bangalore.
+                Issued by Strem Studio Academy, Whitefield, Bangalore.
               </div>
             </div>
           </div>

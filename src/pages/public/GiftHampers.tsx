@@ -110,7 +110,7 @@ export const GiftHampers: React.FC = () => {
     const trackUrl = orderNumber ? `${window.location.origin}/track-hamper/${orderNumber}` : '';
 
     return (
-      `*NEW GIFT HAMPER ORDER — CAKEXPERIMENT*\n` +
+      `*NEW GIFT HAMPER ORDER — STREM*\n` +
       `------------------------\n` +
       (orderNumber ? `*Order ID:* ${orderNumber}\n` : '') +
       `*Product:* ${hamper.name}\n` +
@@ -166,7 +166,7 @@ export const GiftHampers: React.FC = () => {
     try {
       await razorpayService.openCheckout({
         amount: totalPrice,
-        name: `Cakexperiment Atelier - ${hamper.name}`,
+        name: `Strem Atelier - ${hamper.name}`,
         description: `Bespoke Hamper (${quantity} Box${quantity > 1 ? 'es' : ''}) • ${selectedOccasion}`,
         orderType: 'HAMPER',
         prefill: {

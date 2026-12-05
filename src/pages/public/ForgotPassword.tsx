@@ -112,11 +112,8 @@ export const ForgotPassword: React.FC = () => {
       <div style={{ width: '100%', maxWidth: '440px' }}>
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
           <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem', textDecoration: 'none', marginBottom: '1rem' }}>
-            <div style={{ width: '38px', height: '38px', borderRadius: '50%', backgroundColor: 'var(--color-blush)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-berry)' }}>
-              <Cake size={20} />
-            </div>
             <span style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 600, color: 'var(--color-plum)' }}>
-              Cakexperiment
+              Strem
             </span>
           </Link>
           <h1 style={{ fontSize: '1.6rem', color: 'var(--color-plum)', marginBottom: '0.4rem' }}>
@@ -125,7 +122,7 @@ export const ForgotPassword: React.FC = () => {
           <p style={{ color: 'var(--text-muted)', fontSize: '0.92rem' }}>
             {step === 'email' && 'Enter your registered email address to receive a 6-digit verification OTP'}
             {step === 'otp' && `Enter the 6-digit OTP sent to ${email.trim().toLowerCase()}`}
-            {step === 'password' && 'Create a new password for your Cakexperiment account'}
+            {step === 'password' && 'Create a new password for your Strem account'}
             {step === 'done' && 'Your password has been updated successfully'}
           </p>
         </div>

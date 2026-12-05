@@ -88,7 +88,7 @@ export function useFulfillmentOrders(mode: 'PRODUCT' | 'HAMPER') {
     const waPhone = phone.length === 10 ? `91${phone}` : phone;
     const orderKind = ord.orderType === 'HAMPER' ? 'Gift Hamper Order' : 'Product Order';
     const text = encodeURIComponent(
-      `Hello ${ord.customerName}! This is Cakexperiment Studio regarding your ${orderKind} #${ord.orderNumber} (Total: ₹${ord.totalAmount}, Status: ${ord.status.toUpperCase()}).`
+      `Hello ${ord.customerName}! This is Strem Studio regarding your ${orderKind} #${ord.orderNumber} (Total: ₹${ord.totalAmount}, Status: ${ord.status.toUpperCase()}).`
     );
     const targetUrl = waPhone ? `https://wa.me/${waPhone}?text=${text}` : `https://wa.me/917397436722?text=${text}`;
     window.open(targetUrl, '_blank', 'noopener,noreferrer');

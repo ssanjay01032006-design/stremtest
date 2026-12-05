@@ -38,7 +38,7 @@ export interface EmailPayload {
   html: string;
 }
 
-const DEFAULT_BASE_URL = 'https://www.thecakexperiment.com';
+const DEFAULT_BASE_URL = 'https://www.strem.com';
 
 function getAppBaseUrl(): string {
   return (process.env.APP_BASE_URL || DEFAULT_BASE_URL).replace(/\/$/, '');
@@ -79,7 +79,7 @@ function getGmailTransporter(): { transporter: Transporter; fromAddress: string 
 
   return {
     transporter: cachedTransporter,
-    fromAddress: `Cakexperiment <${user}>`
+    fromAddress: `Strem <${user}>`
   };
 }
 
@@ -100,7 +100,7 @@ function buildBrandedHtml(title: string, preheader: string, bodyHtml: string): s
         <table role="presentation" width="560" cellspacing="0" cellpadding="0" style="max-width:560px;width:100%;background-color:#FFFFFF;border-radius:8px;border:1px solid #E5E5E5;overflow:hidden;">
           <tr>
             <td style="padding:22px 28px 16px 28px;border-bottom:1px solid #EEEEEE;background-color:#FAFAFA;">
-              <div style="font-size:18px;font-weight:700;color:#222222;letter-spacing:0.2px;">Cakexperiment</div>
+              <div style="font-size:18px;font-weight:700;color:#222222;letter-spacing:0.2px;">Strem</div>
               <div style="font-size:12px;color:#666666;margin-top:2px;">Baking Academy &amp; Studio</div>
             </td>
           </tr>
@@ -111,9 +111,9 @@ function buildBrandedHtml(title: string, preheader: string, bodyHtml: string): s
           </tr>
           <tr>
             <td style="padding:18px 28px;background-color:#FAFAFA;border-top:1px solid #EEEEEE;font-size:12px;line-height:1.5;color:#666666;">
-              <div>This is a transactional email regarding your account or order with Cakexperiment.</div>
+              <div>This is a transactional email regarding your account or order with Strem.</div>
               <div style="margin-top:4px;">
-                <a href="${baseUrl}" style="color:#8F2940;text-decoration:none;">thecakexperiment.com</a> &middot; info.cakexperiment@gmail.com
+                <a href="${baseUrl}" style="color:#8F2940;text-decoration:none;">strem.com</a> &middot; info.strem@gmail.com
               </div>
             </td>
           </tr>
@@ -146,7 +146,7 @@ function renderActionButton(label: string, url: string): string {
 }
 
 /**
- * Transactional email service for Cakexperiment.
+ * Transactional email service for Strem.
  * Sends multipart text + HTML emails via authenticated Gmail SMTP (nodemailer).
  * Uses clean transactional headers for high inbox deliverability.
  */
@@ -159,12 +159,12 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<{ s
 
     const gmail = getGmailTransporter();
     if (gmail) {
-      const messageIdDomain = 'thecakexperiment.com';
+      const messageIdDomain = 'strem.com';
       const customMessageId = `<${Date.now()}.${Math.random().toString(36).slice(2, 10)}@${messageIdDomain}>`;
 
       const info = await gmail.transporter.sendMail({
-        from: `Cakexperiment <${process.env.GMAIL_USER?.trim() || 'info.cakexperiment@gmail.com'}>`,
-        replyTo: `Cakexperiment Support <${process.env.GMAIL_USER?.trim() || 'info.cakexperiment@gmail.com'}>`,
+        from: `Strem <${process.env.GMAIL_USER?.trim() || 'info.strem@gmail.com'}>`,
+        replyTo: `Strem Support <${process.env.GMAIL_USER?.trim() || 'info.strem@gmail.com'}>`,
         to: recipient,
         subject: payload.subject,
         text: payload.text,
@@ -189,7 +189,7 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<{ s
           Authorization: `Bearer ${apiKey}`
         },
         body: JSON.stringify({
-          from: 'Cakexperiment <info.cakexperiment@gmail.com>',
+          from: 'Strem <info.strem@gmail.com>',
           to: recipient,
           subject: payload.subject,
           text: payload.text,
@@ -228,7 +228,7 @@ export function generatePasswordResetOtpEmail(
   const bodyHtml = `
     <h2 style="margin:0 0 12px 0;font-size:20px;color:#222222;">Password Reset Verification Code</h2>
     <p style="margin:0 0 12px 0;">Hello ${escapeHtml(safeName)},</p>
-    <p style="margin:0 0 16px 0;">We received a request to reset or create the password for your Cakexperiment account (${escapeHtml(toEmail)}).</p>
+    <p style="margin:0 0 16px 0;">We received a request to reset or create the password for your Strem account (${escapeHtml(toEmail)}).</p>
     <div style="margin:20px 0;padding:18px 20px;background-color:#FFF8F5;border:1.5px dashed #A95768;border-radius:10px;text-align:center;">
       <div style="font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:#7E5F65;margin-bottom:6px;font-weight:600;">Your 6-Digit OTP Code</div>
       <div style="font-size:30px;font-weight:700;letter-spacing:6px;color:#57333A;font-family:monospace;">${escapeHtml(otpCode)}</div>
@@ -240,7 +240,7 @@ export function generatePasswordResetOtpEmail(
   const text = [
     `Hello ${safeName},`,
     '',
-    `Your Cakexperiment password reset OTP is: ${otpCode}`,
+    `Your Strem password reset OTP is: ${otpCode}`,
     'This code is valid for 10 minutes.',
     '',
     'If you did not request this, you can safely ignore this email.'
@@ -248,9 +248,9 @@ export function generatePasswordResetOtpEmail(
 
   return {
     to: toEmail,
-    subject: `${otpCode} is your Cakexperiment password reset OTP`,
+    subject: `${otpCode} is your Strem password reset OTP`,
     text,
-    html: buildBrandedHtml('Password Reset OTP — Cakexperiment', `Your OTP code is ${otpCode}`, bodyHtml)
+    html: buildBrandedHtml('Password Reset OTP — Strem', `Your OTP code is ${otpCode}`, bodyHtml)
   };
 }
 
@@ -260,11 +260,11 @@ export function generatePasswordResetOtpEmail(
 export function generateWelcomeEmail(to: string, name: string): EmailPayload {
   const baseUrl = getAppBaseUrl();
   const safeName = name || 'Baker';
-  const subject = `Welcome to Cakexperiment, ${safeName}`;
+  const subject = `Welcome to Strem, ${safeName}`;
   const text = [
     `Hello ${safeName},`,
     '',
-    'Welcome to Cakexperiment Studio & Baking Academy. Your account has been created successfully.',
+    'Welcome to Strem Studio & Baking Academy. Your account has been created successfully.',
     '',
     'With your account, you can:',
     `- Explore handcrafted cakes, chocolates, and studio tools: ${baseUrl}/shop`,
@@ -274,17 +274,17 @@ export function generateWelcomeEmail(to: string, name: string): EmailPayload {
     'If you have any questions, simply reply to this email.',
     '',
     'Warm regards,',
-    'Chef Anisha & The Cakexperiment Team'
+    'Chef Anisha & The Strem Team'
   ].join('\n');
 
   const html = buildBrandedHtml(
     subject,
-    'Your Cakexperiment account is ready.',
+    'Your Strem account is ready.',
     `<p style="margin-top:0;">Hello ${escapeHtml(safeName)},</p>
-     <p>Welcome to <strong>Cakexperiment Studio &amp; Baking Academy</strong>. Thank you for creating your account with us.</p>
+     <p>Welcome to <strong>Strem Studio &amp; Baking Academy</strong>. Thank you for creating your account with us.</p>
      <p>You can now shop our handcrafted studio creations, customize bespoke gift hampers, and enroll in step-by-step online baking masterclasses.</p>
-     ${renderActionButton('Explore Cakexperiment', `${baseUrl}/shop`)}
-     <p style="margin-bottom:0;">Warm regards,<br/>Chef Anisha &amp; The Cakexperiment Team</p>`
+     ${renderActionButton('Explore Strem', `${baseUrl}/shop`)}
+     <p style="margin-bottom:0;">Warm regards,<br/>Chef Anisha &amp; The Strem Team</p>`
   );
 
   return { to, subject, text, html };
@@ -314,7 +314,7 @@ export function generateOrderCreatedEmail(
     `Track your purchases: ${baseUrl}/my-purchases`,
     '',
     'Warm regards,',
-    'Cakexperiment Academy'
+    'Strem Academy'
   ].join('\n');
 
   const html = buildBrandedHtml(
@@ -332,7 +332,7 @@ export function generateOrderCreatedEmail(
      ])}
      <p>Once your payment is verified via WhatsApp, your full course classroom will be unlocked and we will email you immediately.</p>
      ${renderActionButton('View My Purchases', `${baseUrl}/my-purchases`)}
-     <p style="margin-bottom:0;">Warm regards,<br/>Cakexperiment Academy</p>`
+     <p style="margin-bottom:0;">Warm regards,<br/>Strem Academy</p>`
   );
 
   return { to, subject, text, html };
@@ -359,7 +359,7 @@ export function generateCourseActivatedEmail(
     `Start learning anytime in your classroom: ${baseUrl}/learn`,
     '',
     'Happy baking,',
-    'Chef Anisha & Cakexperiment Academy'
+    'Chef Anisha & Strem Academy'
   ]
     .filter(Boolean)
     .join('\n');
@@ -376,7 +376,7 @@ export function generateCourseActivatedEmail(
      ])}
      <p>Your video lessons and recipe materials are ready in your student classroom for 3 months from enrollment.</p>
      ${renderActionButton('Go to My Classroom', `${baseUrl}/learn`)}
-     <p style="margin-bottom:0;">Happy baking,<br/>Chef Anisha &amp; Cakexperiment Academy</p>`
+     <p style="margin-bottom:0;">Happy baking,<br/>Chef Anisha &amp; Strem Academy</p>`
   );
 
   return { to, subject, text, html };
@@ -401,7 +401,7 @@ export function generateCourseCancelledEmail(
     `${baseUrl}/courses`,
     '',
     'Warm regards,',
-    'Cakexperiment Academy'
+    'Strem Academy'
   ].join('\n');
 
   const html = buildBrandedHtml(
@@ -411,7 +411,7 @@ export function generateCourseCancelledEmail(
      <p>Your course enrollment request <strong>${escapeHtml(orderNumber)}</strong> for <strong>${escapeHtml(courseTitle)}</strong> has been marked as cancelled.</p>
      <p>If you need any assistance or wish to enroll again, simply reply to this email or browse our courses below.</p>
      ${renderActionButton('Browse Courses', `${baseUrl}/courses`)}
-     <p style="margin-bottom:0;">Warm regards,<br/>Cakexperiment Academy</p>`
+     <p style="margin-bottom:0;">Warm regards,<br/>Strem Academy</p>`
   );
 
   return { to, subject, text, html };
@@ -430,12 +430,12 @@ export function generateCourseCompletedEmail(
   const text = [
     `Congratulations ${name},`,
     '',
-    `You have completed 100% of "${courseTitle}" at Cakexperiment Academy.`,
+    `You have completed 100% of "${courseTitle}" at Strem Academy.`,
     'We are thrilled to see your dedication and progress. You can revisit your lessons and recipe guides anytime in your learning portal.',
     `Visit your learning dashboard: ${baseUrl}/learn`,
     '',
     'Keep creating,',
-    'Chef Anisha & Cakexperiment Academy'
+    'Chef Anisha & Strem Academy'
   ].join('\n');
 
   const html = buildBrandedHtml(
@@ -449,7 +449,7 @@ export function generateCourseCompletedEmail(
      ])}
      <p>Your course materials remain available in your student classroom whenever you want a refresher.</p>
      ${renderActionButton('View My Learning', `${baseUrl}/learn`)}
-     <p style="margin-bottom:0;">Keep creating,<br/>Chef Anisha &amp; Cakexperiment Academy</p>`
+     <p style="margin-bottom:0;">Keep creating,<br/>Chef Anisha &amp; Strem Academy</p>`
   );
 
   return { to, subject, text, html };
@@ -495,8 +495,8 @@ export function generateProductOrderPlacedEmail(to: string, order: OrderEmailDat
     `Hello ${order.customerName},`,
     '',
     isRazorpay
-      ? `Thank you for your order with Cakexperiment! Your online payment has been received and order ${order.orderNumber} is confirmed.`
-      : `Thank you for your order with Cakexperiment. Your Cash on Delivery order ${order.orderNumber} has been placed.`,
+      ? `Thank you for your order with Strem! Your online payment has been received and order ${order.orderNumber} is confirmed.`
+      : `Thank you for your order with Strem. Your Cash on Delivery order ${order.orderNumber} has been placed.`,
     '',
     'Items:',
     itemLines,
@@ -510,7 +510,7 @@ export function generateProductOrderPlacedEmail(to: string, order: OrderEmailDat
     `Track your order anytime: ${trackUrl}`,
     '',
     'Warm regards,',
-    'Cakexperiment Studio'
+    'Strem Studio'
   ]
     .filter(Boolean)
     .join('\n');
@@ -523,8 +523,8 @@ export function generateProductOrderPlacedEmail(to: string, order: OrderEmailDat
     `<p style="margin-top:0;">Hello ${escapeHtml(order.customerName)},</p>
      <p>${
        isRazorpay
-         ? 'Thank you for shopping with Cakexperiment! Your online payment via Razorpay has been confirmed, and our studio team is preparing your order with care.'
-         : 'Thank you for shopping with Cakexperiment. We have received your order and our studio team is preparing it with care.'
+         ? 'Thank you for shopping with Strem! Your online payment via Razorpay has been confirmed, and our studio team is preparing your order with care.'
+         : 'Thank you for shopping with Strem. We have received your order and our studio team is preparing it with care.'
      }</p>
      ${renderSummaryBox([
        ['Order Number', order.orderNumber],
@@ -544,7 +544,7 @@ export function generateProductOrderPlacedEmail(to: string, order: OrderEmailDat
        <tbody>${itemRowsHtml}</tbody>
      </table>
      ${renderActionButton('Track Your Order', trackUrl)}
-     <p style="margin-bottom:0;">Warm regards,<br/>Cakexperiment Studio</p>`
+     <p style="margin-bottom:0;">Warm regards,<br/>Strem Studio</p>`
   );
 
   return { to, subject, text, html };
@@ -577,7 +577,7 @@ export function generateHamperOrderPlacedEmail(to: string, order: OrderEmailData
     `Track your hamper status: ${trackUrl}`,
     '',
     'Warm regards,',
-    'Chef Anisha & Cakexperiment Studio'
+    'Chef Anisha & Strem Studio'
   ]
     .filter(Boolean)
     .join('\n');
@@ -603,7 +603,7 @@ export function generateHamperOrderPlacedEmail(to: string, order: OrderEmailData
        ...(order.expectedDeliveryDate ? [['Preferred Delivery Date', order.expectedDeliveryDate] as [string, string]] : [])
      ])}
      ${renderActionButton('Track Hamper Status', trackUrl)}
-     <p style="margin-bottom:0;">Warm regards,<br/>Chef Anisha &amp; Cakexperiment Studio</p>`
+     <p style="margin-bottom:0;">Warm regards,<br/>Chef Anisha &amp; Strem Studio</p>`
   );
 
   return { to, subject, text, html };
@@ -647,7 +647,7 @@ export function generateProductOrderStatusEmail(
     `View full order tracking: ${trackUrl}`,
     '',
     'Warm regards,',
-    'Cakexperiment Studio'
+    'Strem Studio'
   ]
     .filter(Boolean)
     .join('\n');
@@ -664,7 +664,7 @@ export function generateProductOrderStatusEmail(
        ['Order Total', formatInr(order.totalAmount)]
      ])}
      ${renderActionButton('Track Order Status', trackUrl)}
-     <p style="margin-bottom:0;">Warm regards,<br/>Cakexperiment Studio</p>`
+     <p style="margin-bottom:0;">Warm regards,<br/>Strem Studio</p>`
   );
 
   return { to, subject, text, html };
@@ -683,8 +683,8 @@ export function generatePaymentCollectedEmail(to: string, order: OrderEmailData)
     `We have recorded payment of ${formatInr(order.totalAmount)} for your order ${order.orderNumber}.`,
     `View your order details: ${trackUrl}`,
     '',
-    'Thank you for choosing Cakexperiment,',
-    'Cakexperiment Studio'
+    'Thank you for choosing Strem,',
+    'Strem Studio'
   ].join('\n');
 
   const html = buildBrandedHtml(
@@ -698,7 +698,7 @@ export function generatePaymentCollectedEmail(to: string, order: OrderEmailData)
        ['Payment Status', 'Collected']
      ])}
      ${renderActionButton('View Order Details', trackUrl)}
-     <p style="margin-bottom:0;">Thank you for choosing Cakexperiment,<br/>Cakexperiment Studio</p>`
+     <p style="margin-bottom:0;">Thank you for choosing Strem,<br/>Strem Studio</p>`
   );
 
   return { to, subject, text, html };

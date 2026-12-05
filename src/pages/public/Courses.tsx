@@ -75,11 +75,11 @@ export const Courses: React.FC = () => {
     };
 
     loadCatalog();
-    window.addEventListener('cakexperiment-data-updated', handleSync);
+    window.addEventListener('strem-data-updated', handleSync);
     window.addEventListener('focus', loadCatalog);
     return () => {
       active = false;
-      window.removeEventListener('cakexperiment-data-updated', handleSync);
+      window.removeEventListener('strem-data-updated', handleSync);
       window.removeEventListener('focus', loadCatalog);
     };
   }, []);

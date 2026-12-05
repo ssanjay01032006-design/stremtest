@@ -5,7 +5,7 @@ const WHATSAPP_NUMBER = '917397436722';
 
 export const WhatsAppFloat: React.FC = () => {
   const text = encodeURIComponent(
-    'Hello Cakexperiment Studio! I have a question regarding your courses, products, or gift hampers.'
+    'Hello Strem Studio! I have a question regarding your courses, products, or gift hampers.'
   );
   const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${text}`;
 

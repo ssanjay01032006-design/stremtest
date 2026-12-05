@@ -125,7 +125,7 @@ export const VideoUploader: React.FC<VideoUploaderProps> = ({
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
 
-    const token = typeof window !== 'undefined' ? localStorage.getItem('cakexperiment_auth_token') : null;
+    const token = typeof window !== 'undefined' ? localStorage.getItem('strem_auth_token') : null;
     const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
 
     try {

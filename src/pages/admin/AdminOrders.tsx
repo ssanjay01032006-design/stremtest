@@ -137,7 +137,7 @@ export const AdminOrders: React.FC = () => {
 
   const fetchOrders = async () => {
     try {
-      const token = localStorage.getItem('cakexperiment_auth_token');
+      const token = localStorage.getItem('strem_auth_token');
       const res = await fetch(`/api/admin/orders?status=${statusFilter}&search=${encodeURIComponent(search)}`, {
         credentials: 'include',
         headers: token ? { Authorization: `Bearer ${token}` } : {}
@@ -185,7 +185,7 @@ export const AdminOrders: React.FC = () => {
     setActionErrorMsg(null);
 
     try {
-      const token = localStorage.getItem('cakexperiment_auth_token');
+      const token = localStorage.getItem('strem_auth_token');
       const res = await fetch(`/api/admin/orders/${confirmDialogOrder.id}/confirm-payment`, {
         method: 'POST',
         credentials: 'include',
@@ -229,7 +229,7 @@ export const AdminOrders: React.FC = () => {
     setActionErrorMsg(null);
 
     try {
-      const token = localStorage.getItem('cakexperiment_auth_token');
+      const token = localStorage.getItem('strem_auth_token');
       const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
 
       if (type === 'delete') {
@@ -274,7 +274,7 @@ export const AdminOrders: React.FC = () => {
   // Action 4: Contact Customer via WhatsApp
   const handleContactCustomer = (order: OrderItem) => {
     const phone = order.customer_phone?.replace(/[^0-9]/g, '') || '';
-    const text = encodeURIComponent(`Hello ${order.customer_name}! This is the Cakexperiment studio concierge regarding your course order #${order.order_number} for "${order.course_name}". How may we assist with your payment?`);
+    const text = encodeURIComponent(`Hello ${order.customer_name}! This is the Strem studio concierge regarding your course order #${order.order_number} for "${order.course_name}". How may we assist with your payment?`);
     const waUrl = phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/917397436722?text=${text}`;
     window.open(waUrl, '_blank');
   };

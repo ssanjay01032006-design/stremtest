@@ -33,7 +33,7 @@ export const PrivacyPolicy: React.FC = () => {
             Privacy Policy
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.98rem', lineHeight: 1.6, margin: 0 }}>
-            Your privacy is of utmost importance to Cakexperiment. Learn how we safeguard your personal data.
+            Your privacy is of utmost importance to Strem. Learn how we safeguard your personal data.
           </p>
         </div>
 
@@ -58,7 +58,7 @@ export const PrivacyPolicy: React.FC = () => {
               1. Information We Collect
             </h2>
             <p style={{ color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
-              When you use Cakexperiment (thecakeexperiment.com), we collect information to deliver a personalized, seamless culinary learning and shopping experience:
+              When you use Strem (strem.com), we collect information to deliver a personalized, seamless culinary learning and shopping experience:
             </p>
             <ul style={{ paddingLeft: '1.25rem', color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', gap: '0.5rem', margin: 0 }}>
               <li><strong>Account Credentials:</strong> Name, email address, password hash, and student profile preferences.</li>
@@ -77,7 +77,7 @@ export const PrivacyPolicy: React.FC = () => {
                 <Lock size={16} /> 100% Secure Payment Processing
               </div>
               <p style={{ color: 'var(--text-muted)', fontSize: '0.92rem', margin: 0 }}>
-                All digital transactions are encrypted via 256-bit SSL and processed directly through <strong>Razorpay Payment Gateway</strong> (RBI-compliant and PCI-DSS Level 1 certified). Cakexperiment does not store or process your credit/debit card numbers, CVVs, net banking passwords, or UPI MPINs.
+                All digital transactions are encrypted via 256-bit SSL and processed directly through <strong>Razorpay Payment Gateway</strong> (RBI-compliant and PCI-DSS Level 1 certified). Strem does not store or process your credit/debit card numbers, CVVs, net banking passwords, or UPI MPINs.
               </p>
             </div>
             <p style={{ color: 'var(--text-muted)', margin: 0 }}>
@@ -121,7 +121,7 @@ export const PrivacyPolicy: React.FC = () => {
               Data Protection & Privacy Officer
             </h3>
             <p style={{ color: 'var(--text-muted)', margin: 0 }}>
-              If you have inquiries regarding your personal data or wish to request data correction or deletion, please write to us at <strong>info.cakexperiment@gmail.com</strong>.
+              If you have inquiries regarding your personal data or wish to request data correction or deletion, please write to us at <strong>info.strem@gmail.com</strong>.
             </p>
           </section>
         </div>

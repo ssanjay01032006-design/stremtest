@@ -83,11 +83,9 @@ export const AdminLayout: React.FC = () => {
         {/* Brand Header */}
         <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Link to="/admin" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', textDecoration: 'none' }}>
-            <img
-              src="/images/logo.png"
-              alt="CakeXperiment"
-              style={{ height: '36px', width: 'auto', objectFit: 'contain' }}
-            />
+            <span style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', fontWeight: 600, color: 'var(--color-plum)', lineHeight: 1 }}>
+              Strem
+            </span>
             <span style={{ fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-berry)', fontWeight: 700, backgroundColor: 'var(--color-blush)', padding: '0.2rem 0.5rem', borderRadius: '4px' }}>
               Admin
             </span>
@@ -199,7 +197,7 @@ export const AdminLayout: React.FC = () => {
               <Menu size={22} />
             </button>
             <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-              Cakexperiment Studio Console
+              Strem Studio Console
             </span>
           </div>
 

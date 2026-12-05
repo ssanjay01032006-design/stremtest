@@ -104,7 +104,7 @@ export const Shop: React.FC = () => {
         <div style={{ textAlign: 'center', maxWidth: '720px', margin: '0 auto 2.5rem auto' }}>
           <div className="section-eyebrow-badge" style={{ marginBottom: '0.9rem' }}>
             <span className="section-eyebrow-line" />
-            <span className="section-eyebrow-text">Cakexperiment Boutique Shop</span>
+            <span className="section-eyebrow-text">Strem Boutique Shop</span>
             <span className="section-eyebrow-line" />
           </div>
           <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2.2rem, 4vw, 3.2rem)', color: 'var(--color-plum)', marginBottom: '0.65rem' }}>

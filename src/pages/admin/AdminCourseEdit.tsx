@@ -218,7 +218,7 @@ export const AdminCourseEdit: React.FC = () => {
 
     const catSlug = trimmedName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
     try {
-      const token = localStorage.getItem('cakexperiment_auth_token');
+      const token = localStorage.getItem('strem_auth_token');
       const isEditingCat = Boolean(editingCategoryId);
       const endpoint = isEditingCat ? `/api/admin/categories/${editingCategoryId}` : '/api/admin/categories';
       const method = isEditingCat ? 'PUT' : 'POST';
@@ -292,7 +292,7 @@ export const AdminCourseEdit: React.FC = () => {
     setDeletingCategory(true);
     setCategoryError(null);
     try {
-      const token = localStorage.getItem('cakexperiment_auth_token');
+      const token = localStorage.getItem('strem_auth_token');
       const res = await fetch(`/api/admin/categories/${encodeURIComponent(pendingCategoryDelete.id)}`, {
         method: 'DELETE',
         credentials: 'include',
@@ -356,7 +356,7 @@ export const AdminCourseEdit: React.FC = () => {
         reader.readAsDataURL(file);
       });
 
-      const token = localStorage.getItem('cakexperiment_auth_token');
+      const token = localStorage.getItem('strem_auth_token');
       const res = await fetch('/api/admin/upload-document', {
         method: 'POST',
         credentials: 'include',
@@ -668,7 +668,7 @@ export const AdminCourseEdit: React.FC = () => {
     storageService.saveCourse(courseData);
 
     try {
-      const token = localStorage.getItem('cakexperiment_auth_token');
+      const token = localStorage.getItem('strem_auth_token');
       const url = targetCourseId ? `/api/admin/courses/${targetCourseId}` : '/api/admin/courses';
       const method = targetCourseId ? 'PUT' : 'POST';
 

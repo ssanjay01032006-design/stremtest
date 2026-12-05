@@ -57470,7 +57470,7 @@ var nodemailer = {
 var nodemailer_default = nodemailer;
 
 // server/emailService.ts
-var DEFAULT_BASE_URL = "https://www.thecakexperiment.com";
+var DEFAULT_BASE_URL = "https://www.strem.com";
 function getAppBaseUrl() {
   return (process.env.APP_BASE_URL || DEFAULT_BASE_URL).replace(/\/$/, "");
 }
@@ -57499,7 +57499,7 @@ function getGmailTransporter() {
   }
   return {
     transporter: cachedTransporter,
-    fromAddress: `Cakexperiment <${user}>`
+    fromAddress: `Strem <${user}>`
   };
 }
 function buildBrandedHtml(title, preheader, bodyHtml) {
@@ -57519,7 +57519,7 @@ function buildBrandedHtml(title, preheader, bodyHtml) {
         <table role="presentation" width="560" cellspacing="0" cellpadding="0" style="max-width:560px;width:100%;background-color:#FFFFFF;border-radius:8px;border:1px solid #E5E5E5;overflow:hidden;">
           <tr>
             <td style="padding:22px 28px 16px 28px;border-bottom:1px solid #EEEEEE;background-color:#FAFAFA;">
-              <div style="font-size:18px;font-weight:700;color:#222222;letter-spacing:0.2px;">Cakexperiment</div>
+              <div style="font-size:18px;font-weight:700;color:#222222;letter-spacing:0.2px;">Strem</div>
               <div style="font-size:12px;color:#666666;margin-top:2px;">Baking Academy &amp; Studio</div>
             </td>
           </tr>
@@ -57530,9 +57530,9 @@ function buildBrandedHtml(title, preheader, bodyHtml) {
           </tr>
           <tr>
             <td style="padding:18px 28px;background-color:#FAFAFA;border-top:1px solid #EEEEEE;font-size:12px;line-height:1.5;color:#666666;">
-              <div>This is a transactional email regarding your account or order with Cakexperiment.</div>
+              <div>This is a transactional email regarding your account or order with Strem.</div>
               <div style="margin-top:4px;">
-                <a href="${baseUrl}" style="color:#8F2940;text-decoration:none;">thecakexperiment.com</a> &middot; info.cakexperiment@gmail.com
+                <a href="${baseUrl}" style="color:#8F2940;text-decoration:none;">strem.com</a> &middot; info.strem@gmail.com
               </div>
             </td>
           </tr>
@@ -57566,11 +57566,11 @@ async function sendTransactionalEmail(payload) {
     }
     const gmail = getGmailTransporter();
     if (gmail) {
-      const messageIdDomain = "thecakexperiment.com";
+      const messageIdDomain = "strem.com";
       const customMessageId = `<${Date.now()}.${Math.random().toString(36).slice(2, 10)}@${messageIdDomain}>`;
       const info = await gmail.transporter.sendMail({
-        from: `Cakexperiment <${process.env.GMAIL_USER?.trim() || "info.cakexperiment@gmail.com"}>`,
-        replyTo: `Cakexperiment Support <${process.env.GMAIL_USER?.trim() || "info.cakexperiment@gmail.com"}>`,
+        from: `Strem <${process.env.GMAIL_USER?.trim() || "info.strem@gmail.com"}>`,
+        replyTo: `Strem Support <${process.env.GMAIL_USER?.trim() || "info.strem@gmail.com"}>`,
         to: recipient,
         subject: payload.subject,
         text: payload.text,
@@ -57594,7 +57594,7 @@ async function sendTransactionalEmail(payload) {
           Authorization: `Bearer ${apiKey}`
         },
         body: JSON.stringify({
-          from: "Cakexperiment <info.cakexperiment@gmail.com>",
+          from: "Strem <info.strem@gmail.com>",
           to: recipient,
           subject: payload.subject,
           text: payload.text,
@@ -57625,7 +57625,7 @@ function generatePasswordResetOtpEmail(toEmail, userName, otpCode) {
   const bodyHtml = `
     <h2 style="margin:0 0 12px 0;font-size:20px;color:#222222;">Password Reset Verification Code</h2>
     <p style="margin:0 0 12px 0;">Hello ${escapeHtml(safeName)},</p>
-    <p style="margin:0 0 16px 0;">We received a request to reset or create the password for your Cakexperiment account (${escapeHtml(toEmail)}).</p>
+    <p style="margin:0 0 16px 0;">We received a request to reset or create the password for your Strem account (${escapeHtml(toEmail)}).</p>
     <div style="margin:20px 0;padding:18px 20px;background-color:#FFF8F5;border:1.5px dashed #A95768;border-radius:10px;text-align:center;">
       <div style="font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:#7E5F65;margin-bottom:6px;font-weight:600;">Your 6-Digit OTP Code</div>
       <div style="font-size:30px;font-weight:700;letter-spacing:6px;color:#57333A;font-family:monospace;">${escapeHtml(otpCode)}</div>
@@ -57636,26 +57636,26 @@ function generatePasswordResetOtpEmail(toEmail, userName, otpCode) {
   const text = [
     `Hello ${safeName},`,
     "",
-    `Your Cakexperiment password reset OTP is: ${otpCode}`,
+    `Your Strem password reset OTP is: ${otpCode}`,
     "This code is valid for 10 minutes.",
     "",
     "If you did not request this, you can safely ignore this email."
   ].join("\n");
   return {
     to: toEmail,
-    subject: `${otpCode} is your Cakexperiment password reset OTP`,
+    subject: `${otpCode} is your Strem password reset OTP`,
     text,
-    html: buildBrandedHtml("Password Reset OTP \u2014 Cakexperiment", `Your OTP code is ${otpCode}`, bodyHtml)
+    html: buildBrandedHtml("Password Reset OTP \u2014 Strem", `Your OTP code is ${otpCode}`, bodyHtml)
   };
 }
 function generateWelcomeEmail(to2, name2) {
   const baseUrl = getAppBaseUrl();
   const safeName = name2 || "Baker";
-  const subject = `Welcome to Cakexperiment, ${safeName}`;
+  const subject = `Welcome to Strem, ${safeName}`;
   const text = [
     `Hello ${safeName},`,
     "",
-    "Welcome to Cakexperiment Studio & Baking Academy. Your account has been created successfully.",
+    "Welcome to Strem Studio & Baking Academy. Your account has been created successfully.",
     "",
     "With your account, you can:",
     `- Explore handcrafted cakes, chocolates, and studio tools: ${baseUrl}/shop`,
@@ -57665,16 +57665,16 @@ function generateWelcomeEmail(to2, name2) {
     "If you have any questions, simply reply to this email.",
     "",
     "Warm regards,",
-    "Chef Anisha & The Cakexperiment Team"
+    "Chef Anisha & The Strem Team"
   ].join("\n");
   const html = buildBrandedHtml(
     subject,
-    "Your Cakexperiment account is ready.",
+    "Your Strem account is ready.",
     `<p style="margin-top:0;">Hello ${escapeHtml(safeName)},</p>
-     <p>Welcome to <strong>Cakexperiment Studio &amp; Baking Academy</strong>. Thank you for creating your account with us.</p>
+     <p>Welcome to <strong>Strem Studio &amp; Baking Academy</strong>. Thank you for creating your account with us.</p>
      <p>You can now shop our handcrafted studio creations, customize bespoke gift hampers, and enroll in step-by-step online baking masterclasses.</p>
-     ${renderActionButton("Explore Cakexperiment", `${baseUrl}/shop`)}
-     <p style="margin-bottom:0;">Warm regards,<br/>Chef Anisha &amp; The Cakexperiment Team</p>`
+     ${renderActionButton("Explore Strem", `${baseUrl}/shop`)}
+     <p style="margin-bottom:0;">Warm regards,<br/>Chef Anisha &amp; The Strem Team</p>`
   );
   return { to: to2, subject, text, html };
 }
@@ -57693,7 +57693,7 @@ function generateOrderCreatedEmail(to2, name2, orderNumber, courseTitle, amount)
     `Track your purchases: ${baseUrl}/my-purchases`,
     "",
     "Warm regards,",
-    "Cakexperiment Academy"
+    "Strem Academy"
   ].join("\n");
   const html = buildBrandedHtml(
     subject,
@@ -57710,7 +57710,7 @@ function generateOrderCreatedEmail(to2, name2, orderNumber, courseTitle, amount)
     ])}
      <p>Once your payment is verified via WhatsApp, your full course classroom will be unlocked and we will email you immediately.</p>
      ${renderActionButton("View My Purchases", `${baseUrl}/my-purchases`)}
-     <p style="margin-bottom:0;">Warm regards,<br/>Cakexperiment Academy</p>`
+     <p style="margin-bottom:0;">Warm regards,<br/>Strem Academy</p>`
   );
   return { to: to2, subject, text, html };
 }
@@ -57727,7 +57727,7 @@ function generateCourseActivatedEmail(to2, name2, courseTitle, orderNumber) {
     `Start learning anytime in your classroom: ${baseUrl}/learn`,
     "",
     "Happy baking,",
-    "Chef Anisha & Cakexperiment Academy"
+    "Chef Anisha & Strem Academy"
   ].filter(Boolean).join("\n");
   const html = buildBrandedHtml(
     subject,
@@ -57741,7 +57741,7 @@ function generateCourseActivatedEmail(to2, name2, courseTitle, orderNumber) {
     ])}
      <p>Your video lessons and recipe materials are ready in your student classroom for 3 months from enrollment.</p>
      ${renderActionButton("Go to My Classroom", `${baseUrl}/learn`)}
-     <p style="margin-bottom:0;">Happy baking,<br/>Chef Anisha &amp; Cakexperiment Academy</p>`
+     <p style="margin-bottom:0;">Happy baking,<br/>Chef Anisha &amp; Strem Academy</p>`
   );
   return { to: to2, subject, text, html };
 }
@@ -57756,7 +57756,7 @@ function generateCourseCancelledEmail(to2, name2, courseTitle, orderNumber) {
     `${baseUrl}/courses`,
     "",
     "Warm regards,",
-    "Cakexperiment Academy"
+    "Strem Academy"
   ].join("\n");
   const html = buildBrandedHtml(
     subject,
@@ -57765,7 +57765,7 @@ function generateCourseCancelledEmail(to2, name2, courseTitle, orderNumber) {
      <p>Your course enrollment request <strong>${escapeHtml(orderNumber)}</strong> for <strong>${escapeHtml(courseTitle)}</strong> has been marked as cancelled.</p>
      <p>If you need any assistance or wish to enroll again, simply reply to this email or browse our courses below.</p>
      ${renderActionButton("Browse Courses", `${baseUrl}/courses`)}
-     <p style="margin-bottom:0;">Warm regards,<br/>Cakexperiment Academy</p>`
+     <p style="margin-bottom:0;">Warm regards,<br/>Strem Academy</p>`
   );
   return { to: to2, subject, text, html };
 }
@@ -57775,12 +57775,12 @@ function generateCourseCompletedEmail(to2, name2, courseTitle) {
   const text = [
     `Congratulations ${name2},`,
     "",
-    `You have completed 100% of "${courseTitle}" at Cakexperiment Academy.`,
+    `You have completed 100% of "${courseTitle}" at Strem Academy.`,
     "We are thrilled to see your dedication and progress. You can revisit your lessons and recipe guides anytime in your learning portal.",
     `Visit your learning dashboard: ${baseUrl}/learn`,
     "",
     "Keep creating,",
-    "Chef Anisha & Cakexperiment Academy"
+    "Chef Anisha & Strem Academy"
   ].join("\n");
   const html = buildBrandedHtml(
     subject,
@@ -57793,7 +57793,7 @@ function generateCourseCompletedEmail(to2, name2, courseTitle) {
     ])}
      <p>Your course materials remain available in your student classroom whenever you want a refresher.</p>
      ${renderActionButton("View My Learning", `${baseUrl}/learn`)}
-     <p style="margin-bottom:0;">Keep creating,<br/>Chef Anisha &amp; Cakexperiment Academy</p>`
+     <p style="margin-bottom:0;">Keep creating,<br/>Chef Anisha &amp; Strem Academy</p>`
   );
   return { to: to2, subject, text, html };
 }
@@ -57821,7 +57821,7 @@ function generateProductOrderPlacedEmail(to2, order) {
   const text = [
     `Hello ${order.customerName},`,
     "",
-    isRazorpay ? `Thank you for your order with Cakexperiment! Your online payment has been received and order ${order.orderNumber} is confirmed.` : `Thank you for your order with Cakexperiment. Your Cash on Delivery order ${order.orderNumber} has been placed.`,
+    isRazorpay ? `Thank you for your order with Strem! Your online payment has been received and order ${order.orderNumber} is confirmed.` : `Thank you for your order with Strem. Your Cash on Delivery order ${order.orderNumber} has been placed.`,
     "",
     "Items:",
     itemLines,
@@ -57835,13 +57835,13 @@ function generateProductOrderPlacedEmail(to2, order) {
     `Track your order anytime: ${trackUrl}`,
     "",
     "Warm regards,",
-    "Cakexperiment Studio"
+    "Strem Studio"
   ].filter(Boolean).join("\n");
   const html = buildBrandedHtml(
     subject,
     isRazorpay ? `Payment confirmed for order ${order.orderNumber} \u2014 ${formatInr(order.totalAmount)}` : `Order ${order.orderNumber} placed \u2014 ${formatInr(order.totalAmount)} COD`,
     `<p style="margin-top:0;">Hello ${escapeHtml(order.customerName)},</p>
-     <p>${isRazorpay ? "Thank you for shopping with Cakexperiment! Your online payment via Razorpay has been confirmed, and our studio team is preparing your order with care." : "Thank you for shopping with Cakexperiment. We have received your order and our studio team is preparing it with care."}</p>
+     <p>${isRazorpay ? "Thank you for shopping with Strem! Your online payment via Razorpay has been confirmed, and our studio team is preparing your order with care." : "Thank you for shopping with Strem. We have received your order and our studio team is preparing it with care."}</p>
      ${renderSummaryBox([
       ["Order Number", order.orderNumber],
       ["Payment Method", isRazorpay ? "Razorpay Online (Paid)" : "Cash on Delivery (COD)"],
@@ -57860,7 +57860,7 @@ function generateProductOrderPlacedEmail(to2, order) {
        <tbody>${itemRowsHtml}</tbody>
      </table>
      ${renderActionButton("Track Your Order", trackUrl)}
-     <p style="margin-bottom:0;">Warm regards,<br/>Cakexperiment Studio</p>`
+     <p style="margin-bottom:0;">Warm regards,<br/>Strem Studio</p>`
   );
   return { to: to2, subject, text, html };
 }
@@ -57883,7 +57883,7 @@ function generateHamperOrderPlacedEmail(to2, order) {
     `Track your hamper status: ${trackUrl}`,
     "",
     "Warm regards,",
-    "Chef Anisha & Cakexperiment Studio"
+    "Chef Anisha & Strem Studio"
   ].filter(Boolean).join("\n");
   const html = buildBrandedHtml(
     subject,
@@ -57900,7 +57900,7 @@ function generateHamperOrderPlacedEmail(to2, order) {
       ...order.expectedDeliveryDate ? [["Preferred Delivery Date", order.expectedDeliveryDate]] : []
     ])}
      ${renderActionButton("Track Hamper Status", trackUrl)}
-     <p style="margin-bottom:0;">Warm regards,<br/>Chef Anisha &amp; Cakexperiment Studio</p>`
+     <p style="margin-bottom:0;">Warm regards,<br/>Chef Anisha &amp; Strem Studio</p>`
   );
   return { to: to2, subject, text, html };
 }
@@ -57932,7 +57932,7 @@ function generateProductOrderStatusEmail(to2, order, nextStatus, note) {
     `View full order tracking: ${trackUrl}`,
     "",
     "Warm regards,",
-    "Cakexperiment Studio"
+    "Strem Studio"
   ].filter(Boolean).join("\n");
   const html = buildBrandedHtml(
     subject,
@@ -57946,7 +57946,7 @@ function generateProductOrderStatusEmail(to2, order, nextStatus, note) {
       ["Order Total", formatInr(order.totalAmount)]
     ])}
      ${renderActionButton("Track Order Status", trackUrl)}
-     <p style="margin-bottom:0;">Warm regards,<br/>Cakexperiment Studio</p>`
+     <p style="margin-bottom:0;">Warm regards,<br/>Strem Studio</p>`
   );
   return { to: to2, subject, text, html };
 }
@@ -57960,8 +57960,8 @@ function generatePaymentCollectedEmail(to2, order) {
     `We have recorded payment of ${formatInr(order.totalAmount)} for your order ${order.orderNumber}.`,
     `View your order details: ${trackUrl}`,
     "",
-    "Thank you for choosing Cakexperiment,",
-    "Cakexperiment Studio"
+    "Thank you for choosing Strem,",
+    "Strem Studio"
   ].join("\n");
   const html = buildBrandedHtml(
     subject,
@@ -57974,7 +57974,7 @@ function generatePaymentCollectedEmail(to2, order) {
       ["Payment Status", "Collected"]
     ])}
      ${renderActionButton("View Order Details", trackUrl)}
-     <p style="margin-bottom:0;">Thank you for choosing Cakexperiment,<br/>Cakexperiment Studio</p>`
+     <p style="margin-bottom:0;">Thank you for choosing Strem,<br/>Strem Studio</p>`
   );
   return { to: to2, subject, text, html };
 }
@@ -60127,13 +60127,13 @@ function getGoogleOAuthRedirectUri(req) {
   if (host.includes("localhost") || host.includes("127.0.0.1")) {
     return "http://localhost:5173/api/auth/callback/google";
   }
-  if (host.includes("thecakexperiment.com")) {
-    return "https://thecakexperiment.com/api/auth/callback/google";
+  if (host.includes("strem.com")) {
+    return "https://strem.com/api/auth/callback/google";
   }
   if (host.includes("vercel.app")) {
     return `https://${host}/api/auth/callback/google`;
   }
-  const appBase = process.env.APP_BASE_URL || "https://thecakexperiment.com";
+  const appBase = process.env.APP_BASE_URL || "https://strem.com";
   return `${appBase.replace(/\/$/, "")}/api/auth/callback/google`;
 }
 function createOAuthState(redirectPath, secret) {
@@ -60259,7 +60259,7 @@ async function handleGoogleAuth(rawUrl, req, res) {
   res.setHeader("Location", authUrl.toString());
   res.setHeader(
     "Set-Cookie",
-    `cakexperiment_oauth_state=${nonce}; HttpOnly; Path=/; SameSite=Lax; Max-Age=600${cookieFlags}`
+    `strem_oauth_state=${nonce}; HttpOnly; Path=/; SameSite=Lax; Max-Age=600${cookieFlags}`
   );
   res.end();
 }
@@ -60291,7 +60291,7 @@ async function handleGoogleCallback(rawUrl, req, res) {
     return;
   }
   const cookies = parseCookies(req);
-  const cookieNonce = cookies["cakexperiment_oauth_state"];
+  const cookieNonce = cookies["strem_oauth_state"];
   const stateValidation = verifyOAuthState(state2, clientSecret, cookieNonce);
   if (!stateValidation.valid) {
     console.warn("OAuth state verification failed:", stateValidation.reason);
@@ -60314,7 +60314,7 @@ async function handleGoogleCallback(rawUrl, req, res) {
     const googleSub = String(profile.sub || idClaims.sub || "").trim();
     const email = String(profile.email || idClaims.email || "").trim().toLowerCase();
     const emailVerified = Boolean(profile.email_verified ?? idClaims.email_verified);
-    const name2 = String(profile.name || idClaims.name || email.split("@")[0] || "Cakexperiment Baker").trim();
+    const name2 = String(profile.name || idClaims.name || email.split("@")[0] || "Strem Baker").trim();
     const picture = profile.picture || idClaims.picture || "";
     if (!googleSub) {
       throw new Error("Missing immutable Google subject identifier (sub).");
@@ -60373,7 +60373,7 @@ async function handleGoogleCallback(rawUrl, req, res) {
         `;
         await sql`
           INSERT INTO user_profiles (user_id, avatar, bio)
-          VALUES (${newUserId}, ${picture || ""}, 'Enthusiastic baker learning with Cakexperiment.')
+          VALUES (${newUserId}, ${picture || ""}, 'Enthusiastic baker learning with Strem.')
           ON CONFLICT (user_id) DO UPDATE SET avatar = COALESCE(NULLIF(user_profiles.avatar, ''), EXCLUDED.avatar);
         `;
         userRow = {
@@ -60417,8 +60417,8 @@ async function handleGoogleCallback(rawUrl, req, res) {
     const secureFlag = isProduction ? "; Secure" : "";
     res.statusCode = 302;
     res.setHeader("Set-Cookie", [
-      `cakexperiment_session=${sessionToken}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${7 * 24 * 3600}${secureFlag}`,
-      `cakexperiment_oauth_state=; HttpOnly; Path=/; Max-Age=0`
+      `strem_session=${sessionToken}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${7 * 24 * 3600}${secureFlag}`,
+      `strem_oauth_state=; HttpOnly; Path=/; Max-Age=0`
     ]);
     const sep2 = finalTarget.includes("?") ? "&" : "?";
     res.setHeader("Location", `${finalTarget}${sep2}token=${sessionToken}&auth=google`);
@@ -60442,7 +60442,7 @@ var GOOGLE_TOKEN_URL2 = "https://oauth2.googleapis.com/token";
 var GOOGLE_DRIVE_API = "https://www.googleapis.com/drive/v3";
 var GOOGLE_UPLOAD_API = "https://www.googleapis.com/upload/drive/v3";
 var DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
-var FOLDER_NAME = "Cakexperiment Masterclass Videos";
+var FOLDER_NAME = "Strem Masterclass Videos";
 var activeUploadSessions = /* @__PURE__ */ new Map();
 async function deleteDriveFileById(driveFileId) {
   if (!driveFileId || !driveFileId.trim()) return;
@@ -60476,13 +60476,13 @@ function getDriveOAuthRedirectUri(req) {
   if (host.includes("localhost") || host.includes("127.0.0.1")) {
     return "http://localhost:5173/api/admin/storage/google-drive/callback";
   }
-  if (host.includes("thecakexperiment.com")) {
-    return "https://thecakexperiment.com/api/admin/storage/google-drive/callback";
+  if (host.includes("strem.com")) {
+    return "https://strem.com/api/admin/storage/google-drive/callback";
   }
   if (host.includes("vercel.app")) {
     return `https://${host}/api/admin/storage/google-drive/callback`;
   }
-  const appBase = process.env.APP_BASE_URL || "https://thecakexperiment.com";
+  const appBase = process.env.APP_BASE_URL || "https://strem.com";
   return `${appBase.replace(/\/$/, "")}/api/admin/storage/google-drive/callback`;
 }
 async function getValidDriveAccessToken() {
@@ -60564,12 +60564,12 @@ async function ensureDriveFolder(accessToken) {
     body: JSON.stringify({
       name: FOLDER_NAME,
       mimeType: "application/vnd.google-apps.folder",
-      description: "Private Cakexperiment Masterclass Video Repository"
+      description: "Private Strem Masterclass Video Repository"
     })
   });
   if (!createRes.ok) {
     const errText = await createRes.text();
-    throw new Error(`Failed to create Cakexperiment video folder: ${errText}`);
+    throw new Error(`Failed to create Strem video folder: ${errText}`);
   }
   const created = await createRes.json();
   return created.id;
@@ -60619,7 +60619,7 @@ async function handleDriveAuth(req, res, adminUser) {
   res.setHeader("Location", authUrl.toString());
   res.setHeader(
     "Set-Cookie",
-    `cakexperiment_drive_state=${nonce}; HttpOnly; Path=/; SameSite=Lax; Max-Age=600${secureFlag}`
+    `strem_drive_state=${nonce}; HttpOnly; Path=/; SameSite=Lax; Max-Age=600${secureFlag}`
   );
   res.end();
 }
@@ -60679,7 +60679,7 @@ async function handleDriveCallback(rawUrl, req, res) {
     if (!tokenData.access_token) {
       throw new Error("No access token received from Google.");
     }
-    let connectedEmail = "storage@thecakexperiment.com";
+    let connectedEmail = "storage@strem.com";
     try {
       const userinfoRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
         headers: { Authorization: `Bearer ${tokenData.access_token}` }
@@ -60828,11 +60828,11 @@ async function handleInitiateUpload(body, res, reqOrigin) {
   }
   const { accessToken, folderId } = await getValidDriveAccessToken();
   const cleanExt = ext || "mp4";
-  const internalFilename = `cakexperiment-${lessonId}-${Date.now()}.${cleanExt}`;
+  const internalFilename = `strem-${lessonId}-${Date.now()}.${cleanExt}`;
   const metadata = {
     name: internalFilename,
     parents: folderId ? [folderId] : void 0,
-    description: `Cakexperiment Lesson Video | Original: ${filename}`
+    description: `Strem Lesson Video | Original: ${filename}`
   };
   const initHeaders = {
     Authorization: `Bearer ${accessToken}`,
@@ -61237,8 +61237,8 @@ function extractSessionToken(req) {
     return authHeader.substring(7).trim();
   }
   const cookies = parseCookies2(req);
-  if (cookies["cakexperiment_session"]) {
-    return cookies["cakexperiment_session"].trim();
+  if (cookies["strem_session"]) {
+    return cookies["strem_session"].trim();
   }
   try {
     const url = new URL(req.url || "", "http://localhost");
@@ -61311,7 +61311,7 @@ async function handleNeonApi(req, res, next) {
   if (pathname === "/api" || pathname === "/api/") {
     res.statusCode = 200;
     res.setHeader("Content-Type", "application/json");
-    res.end(JSON.stringify({ status: "ok", name: "Cakexperiment API Engine", time: (/* @__PURE__ */ new Date()).toISOString() }));
+    res.end(JSON.stringify({ status: "ok", name: "Strem API Engine", time: (/* @__PURE__ */ new Date()).toISOString() }));
     return;
   }
   if (!pathname.startsWith("/api/")) {
@@ -61699,7 +61699,7 @@ async function handleSignUp(req, res) {
   `;
   await sql`
     INSERT INTO user_profiles (user_id, bio)
-    VALUES (${userId}, 'Enthusiastic baker learning with Cakexperiment.')
+    VALUES (${userId}, 'Enthusiastic baker learning with Strem.')
     ON CONFLICT (user_id) DO NOTHING;
   `;
   const sessionToken = crypto13.randomBytes(32).toString("hex");
@@ -61710,7 +61710,7 @@ async function handleSignUp(req, res) {
   `;
   res.setHeader(
     "Set-Cookie",
-    `cakexperiment_session=${sessionToken}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${7 * 24 * 3600}`
+    `strem_session=${sessionToken}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${7 * 24 * 3600}`
   );
   await dispatchEmailAsync(generateWelcomeEmail(cleanEmail, cleanName));
   res.statusCode = 201;
@@ -61787,7 +61787,7 @@ async function handleSignIn(req, res) {
   `;
   res.setHeader(
     "Set-Cookie",
-    `cakexperiment_session=${sessionToken}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${7 * 24 * 3600}`
+    `strem_session=${sessionToken}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${7 * 24 * 3600}`
   );
   const activeEnrollments = await sql`
     SELECT course_id FROM enrollments
@@ -61867,7 +61867,7 @@ async function handleSignOut(req, res) {
       console.warn("Error deleting session row:", e5);
     }
   }
-  res.setHeader("Set-Cookie", "cakexperiment_session=; HttpOnly; Path=/; Max-Age=0");
+  res.setHeader("Set-Cookie", "strem_session=; HttpOnly; Path=/; Max-Age=0");
   res.statusCode = 200;
   res.end(JSON.stringify({ success: true, message: "Signed out successfully." }));
 }
@@ -62171,7 +62171,7 @@ async function handleCreateWhatsAppOrder(req, res) {
     await dispatchEmailAsync(generateOrderCreatedEmail(session.email, session.name, orderNumber, course.title, actualAmount));
   }
   const whatsappNumber = "917397436722";
-  const whatsappMessage = `Hello! I would like to purchase a course from Cakexperiment.
+  const whatsappMessage = `Hello! I would like to purchase a course from Strem.
 
 ORDER DETAILS:
 User ID: ${session.userId}
@@ -62212,7 +62212,7 @@ async function handleCreateRazorpayOrder(req, res) {
   }
   const keyId = (process.env.RAZORPAY_KEY_ID || process.env.VITE_RAZORPAY_KEY_ID || "").trim();
   const keySecret = (process.env.RAZORPAY_KEY_SECRET || "").trim();
-  if (!keyId || !keySecret || keyId === "rzp_test_cakexperiment") {
+  if (!keyId || !keySecret || keyId === "rzp_test_strem") {
     res.statusCode = 200;
     res.end(JSON.stringify({ fallback: true }));
     return;
@@ -62365,7 +62365,7 @@ async function handleUserOrders(req, res) {
     ORDER BY o.created_at DESC;
   `;
   const ordersWithLinks = orders.map((o3) => {
-    const msg = `Hello! I have created an order with Cakexperiment.
+    const msg = `Hello! I have created an order with Strem.
 
 ORDER DETAILS:
 User ID: ${session.userId}
@@ -62508,7 +62508,7 @@ async function handleCourseClassroom(courseId, req, res) {
         ...course,
         instructorName: "Chef Anisha Arthur",
         instructor_name: "Chef Anisha Arthur",
-        instructorBio: "Founder, Executive Pastry Chef & Creative Director at Cakexperiment.",
+        instructorBio: "Founder, Executive Pastry Chef & Creative Director at Strem.",
         instructorAvatar: "/images/chef-anisha.jpg",
         instructor_avatar: "/images/chef-anisha.jpg",
         shortDescription: course.short_description || course.description,
@@ -62634,7 +62634,7 @@ async function handleListCourses(res) {
       instructor_name: "Chef Anisha Arthur",
       instructorAvatar: "/images/chef-anisha.jpg",
       instructor_avatar: "/images/chef-anisha.jpg",
-      instructorBio: "Founder, Executive Pastry Chef & Creative Director at Cakexperiment."
+      instructorBio: "Founder, Executive Pastry Chef & Creative Director at Strem."
     };
   });
   res.statusCode = 200;
@@ -62712,7 +62712,7 @@ async function handleGetCourseDetail(idOrSlug, res) {
         instructor_name: "Chef Anisha Arthur",
         instructorAvatar: "/images/chef-anisha.jpg",
         instructor_avatar: "/images/chef-anisha.jpg",
-        instructorBio: "Founder, Executive Pastry Chef & Creative Director at Cakexperiment.",
+        instructorBio: "Founder, Executive Pastry Chef & Creative Director at Strem.",
         learningOutcomes: Array.isArray(course.learning_outcomes) ? course.learning_outcomes : Array.isArray(course.learningOutcomes) ? course.learningOutcomes : [],
         learning_outcomes: Array.isArray(course.learning_outcomes) ? course.learning_outcomes : [],
         prerequisites: Array.isArray(course.prerequisites) ? course.prerequisites : [],
@@ -63100,7 +63100,7 @@ async function handleAdminListCourses(req, res) {
       instructor_name: "Chef Anisha Arthur",
       instructorAvatar: "/images/chef-anisha.jpg",
       instructor_avatar: "/images/chef-anisha.jpg",
-      instructorBio: "Founder, Executive Pastry Chef & Creative Director at Cakexperiment.",
+      instructorBio: "Founder, Executive Pastry Chef & Creative Director at Strem.",
       learningOutcomes: Array.isArray(c5.learning_outcomes) ? c5.learning_outcomes : [],
       learning_outcomes: Array.isArray(c5.learning_outcomes) ? c5.learning_outcomes : [],
       prerequisites: Array.isArray(c5.prerequisites) ? c5.prerequisites : [],
@@ -63192,7 +63192,7 @@ async function handleAdminSaveCourse(targetCourseId, req, res) {
     }
   }
   const instructorName = "Chef Anisha Arthur";
-  const instructorBio = "Founder, Executive Pastry Chef & Creative Director at Cakexperiment.";
+  const instructorBio = "Founder, Executive Pastry Chef & Creative Director at Strem.";
   const skillLevel = data.skillLevel || data.skill_level || "All Levels";
   const price = Number(data.price) || 499;
   const originalPrice = Number(data.originalPrice || data.original_price) || 1499;

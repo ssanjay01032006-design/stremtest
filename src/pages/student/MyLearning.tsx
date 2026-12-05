@@ -15,7 +15,7 @@ export const MyLearning: React.FC = () => {
 
     const fetchLearningData = async () => {
       try {
-        const token = localStorage.getItem('cakexperiment_auth_token');
+        const token = localStorage.getItem('strem_auth_token');
         const res = await fetch('/api/user/courses', {
           headers: token ? { Authorization: `Bearer ${token}` } : {}
         });
@@ -89,7 +89,7 @@ export const MyLearning: React.FC = () => {
             </div>
           </div>
           <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-            Each completed lesson counts toward your overall Cakexperiment studio mastery badge.
+            Each completed lesson counts toward your overall Strem studio mastery badge.
           </p>
         </div>
 
@@ -104,7 +104,7 @@ export const MyLearning: React.FC = () => {
             </div>
           </div>
           <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-            Official Cakexperiment diplomas generated upon reaching 90%+ course curriculum completion.
+            Official Strem diplomas generated upon reaching 90%+ course curriculum completion.
           </p>
         </div>
       </div>

@@ -134,7 +134,7 @@ export const AdminPayments: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem('cakexperiment_auth_token');
+      const token = localStorage.getItem('strem_auth_token');
       const res = await fetch('/api/admin/payments', {
         credentials: 'include',
         headers: token ? { Authorization: `Bearer ${token}` } : {}

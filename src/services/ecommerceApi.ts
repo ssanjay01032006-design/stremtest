@@ -11,8 +11,8 @@ import type {
   GiftHamperConfig
 } from '../types';
 
-const TOKEN_KEY = 'cakexperiment_auth_token';
-const SYNC_EVENT_KEY = 'cakexperiment_shop_cache_sync';
+const TOKEN_KEY = 'strem_auth_token';
+const SYNC_EVENT_KEY = 'strem_shop_cache_sync';
 
 interface ClientCacheEntry {
   value: any;

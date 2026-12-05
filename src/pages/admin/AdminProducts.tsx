@@ -149,7 +149,7 @@ export const AdminProducts: React.FC = () => {
       setCompareAtPrice('1299');
       setBaseStock(20);
       setBadge('Fresh Edition');
-      setProductInfo('Handcrafted in small batches at Cakexperiment Studio.');
+      setProductInfo('Handcrafted in small batches at Strem Studio.');
       setDeliveryInfo('Standard & Express Delivery available across India.');
       setFeatured(true);
       setIsExclusive(false);

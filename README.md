@@ -1,6 +1,6 @@
-# Cakexperiment — Premium Cake-Baking Academy & Masterclasses
+# Strem — Premium Cake-Baking Academy & Masterclasses
 
-A production-quality frontend application for **Cakexperiment**, an elegant online cake-baking academy where users can discover, purchase, and master baking and cake decorating crafts through structured video lessons.
+A production-quality frontend application for **Strem**, an elegant online cake-baking academy where users can discover, purchase, and master baking and cake decorating crafts through structured video lessons.
 
 ---
 
@@ -24,13 +24,13 @@ A production-quality frontend application for **Cakexperiment**, an elegant onli
 The platform features a **single unified authentication entry point** at `/signin` and registration at `/signup`. Role detection is automatic:
 
 ### 1. Administrator Account
-- **Email:** `admin@cakexperiment.demo`
+- **Email:** `admin@strem.demo`
 - **Password:** `Admin@12345`
 - **Role:** `admin`
 - **Redirects To:** `/admin` (Admin Operations Portal)
 
 ### 2. Normal Student Account
-- **Email:** `student@cakexperiment.demo`
+- **Email:** `student@strem.demo`
 - **Password:** `Student@12345`
 - **Role:** `student`
 - **Redirects To:** `/learn` (Student Classroom Dashboard)

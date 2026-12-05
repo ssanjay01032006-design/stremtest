@@ -9,7 +9,7 @@ import type {
 } from '../types';
 import { ecommerceApi } from '../services/ecommerceApi';
 
-const PENDING_ACTION_KEY = 'cakexperiment_pending_shop_action';
+const PENDING_ACTION_KEY = 'strem_pending_shop_action';
 
 export interface PendingShopAction {
   type: 'ADD_TO_CART' | 'TOGGLE_WISHLIST' | 'CHECKOUT';
@@ -384,7 +384,7 @@ export const useShopStore = create<ShopState>()(
       }
     }),
     {
-      name: 'cakexperiment_shop_state_v1',
+      name: 'strem_shop_state_v1',
       partialize: (state) => ({
         cartsByUser: state.cartsByUser,
         wishlistsByUser: state.wishlistsByUser

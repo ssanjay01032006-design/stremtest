@@ -97,8 +97,8 @@ function extractSessionToken(req: IncomingMessage): string | null {
     return authHeader.substring(7).trim();
   }
   const cookies = parseCookies(req);
-  if (cookies['cakexperiment_session']) {
-    return cookies['cakexperiment_session'].trim();
+  if (cookies['strem_session']) {
+    return cookies['strem_session'].trim();
   }
   try {
     const url = new URL(req.url || '', 'http://localhost');
@@ -188,7 +188,7 @@ export async function handleNeonApi(req: IncomingMessage, res: ServerResponse, n
   if (pathname === '/api' || pathname === '/api/') {
     res.statusCode = 200;
     res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ status: 'ok', name: 'Cakexperiment API Engine', time: new Date().toISOString() }));
+    res.end(JSON.stringify({ status: 'ok', name: 'Strem API Engine', time: new Date().toISOString() }));
     return;
   }
 
@@ -639,7 +639,7 @@ async function handleSignUp(req: IncomingMessage, res: ServerResponse) {
   // Create initial profile row
   await sql`
     INSERT INTO user_profiles (user_id, bio)
-    VALUES (${userId}, 'Enthusiastic baker learning with Cakexperiment.')
+    VALUES (${userId}, 'Enthusiastic baker learning with Strem.')
     ON CONFLICT (user_id) DO NOTHING;
   `;
 
@@ -653,7 +653,7 @@ async function handleSignUp(req: IncomingMessage, res: ServerResponse) {
 
   res.setHeader(
     'Set-Cookie',
-    `cakexperiment_session=${sessionToken}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${7 * 24 * 3600}`
+    `strem_session=${sessionToken}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${7 * 24 * 3600}`
   );
 
   // Send welcome email to newly registered user before ending serverless response
@@ -747,7 +747,7 @@ async function handleSignIn(req: IncomingMessage, res: ServerResponse) {
 
   res.setHeader(
     'Set-Cookie',
-    `cakexperiment_session=${sessionToken}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${7 * 24 * 3600}`
+    `strem_session=${sessionToken}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${7 * 24 * 3600}`
   );
 
   const activeEnrollments = await sql`
@@ -838,7 +838,7 @@ async function handleSignOut(req: IncomingMessage, res: ServerResponse) {
     }
   }
 
-  res.setHeader('Set-Cookie', 'cakexperiment_session=; HttpOnly; Path=/; Max-Age=0');
+  res.setHeader('Set-Cookie', 'strem_session=; HttpOnly; Path=/; Max-Age=0');
   res.statusCode = 200;
   res.end(JSON.stringify({ success: true, message: 'Signed out successfully.' }));
 }
@@ -1220,7 +1220,7 @@ async function handleCreateWhatsAppOrder(req: IncomingMessage, res: ServerRespon
 
   // Construct official WhatsApp concierge message with actual database values
   const whatsappNumber = '917397436722';
-  const whatsappMessage = `Hello! I would like to purchase a course from Cakexperiment.
+  const whatsappMessage = `Hello! I would like to purchase a course from Strem.
 
 ORDER DETAILS:
 User ID: ${session.userId}
@@ -1267,7 +1267,7 @@ async function handleCreateRazorpayOrder(req: IncomingMessage, res: ServerRespon
   const keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
 
   // Local dev without configured Razorpay credentials falls back to sandbox simulation
-  if (!keyId || !keySecret || keyId === 'rzp_test_cakexperiment') {
+  if (!keyId || !keySecret || keyId === 'rzp_test_strem') {
     res.statusCode = 200;
     res.end(JSON.stringify({ fallback: true }));
     return;
@@ -1461,7 +1461,7 @@ async function handleUserOrders(req: IncomingMessage, res: ServerResponse) {
 
   // Add dynamic WhatsApp link for each pending order
   const ordersWithLinks = orders.map((o: any) => {
-    const msg = `Hello! I have created an order with Cakexperiment.
+    const msg = `Hello! I have created an order with Strem.
 
 ORDER DETAILS:
 User ID: ${session.userId}
@@ -1638,7 +1638,7 @@ async function handleCourseClassroom(courseId: string, req: IncomingMessage, res
         ...course,
         instructorName: 'Chef Anisha Arthur',
         instructor_name: 'Chef Anisha Arthur',
-        instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Cakexperiment.',
+        instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Strem.',
         instructorAvatar: '/images/chef-anisha.jpg',
         instructor_avatar: '/images/chef-anisha.jpg',
         shortDescription: course.short_description || course.description,
@@ -1786,7 +1786,7 @@ async function handleListCourses(res: ServerResponse) {
       instructor_name: 'Chef Anisha Arthur',
       instructorAvatar: '/images/chef-anisha.jpg',
       instructor_avatar: '/images/chef-anisha.jpg',
-      instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Cakexperiment.'
+      instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Strem.'
     };
   });
 
@@ -1873,7 +1873,7 @@ async function handleGetCourseDetail(idOrSlug: string, res: ServerResponse) {
         instructor_name: 'Chef Anisha Arthur',
         instructorAvatar: '/images/chef-anisha.jpg',
         instructor_avatar: '/images/chef-anisha.jpg',
-        instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Cakexperiment.',
+        instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Strem.',
         learningOutcomes: Array.isArray(course.learning_outcomes) ? course.learning_outcomes : (Array.isArray(course.learningOutcomes) ? course.learningOutcomes : []),
         learning_outcomes: Array.isArray(course.learning_outcomes) ? course.learning_outcomes : [],
         prerequisites: Array.isArray(course.prerequisites) ? course.prerequisites : [],
@@ -2322,7 +2322,7 @@ async function handleAdminListCourses(req: IncomingMessage, res: ServerResponse)
       instructor_name: 'Chef Anisha Arthur',
       instructorAvatar: '/images/chef-anisha.jpg',
       instructor_avatar: '/images/chef-anisha.jpg',
-      instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Cakexperiment.',
+      instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Strem.',
       learningOutcomes: Array.isArray(c.learning_outcomes) ? c.learning_outcomes : [],
       learning_outcomes: Array.isArray(c.learning_outcomes) ? c.learning_outcomes : [],
       prerequisites: Array.isArray(c.prerequisites) ? c.prerequisites : [],
@@ -2426,7 +2426,7 @@ async function handleAdminSaveCourse(targetCourseId: string | null, req: Incomin
     }
   }
   const instructorName = 'Chef Anisha Arthur';
-  const instructorBio = 'Founder, Executive Pastry Chef & Creative Director at Cakexperiment.';
+  const instructorBio = 'Founder, Executive Pastry Chef & Creative Director at Strem.';
   const skillLevel = data.skillLevel || data.skill_level || 'All Levels';
   const price = Number(data.price) || 499;
   const originalPrice = Number(data.originalPrice || data.original_price) || 1499;

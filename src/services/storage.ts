@@ -16,30 +16,30 @@ import {
 
 // Predefined Demo Credentials
 export const DEMO_ADMIN = {
-  email: 'admin@cakexperiment.demo',
+  email: 'admin@strem.demo',
   password: 'Admin@12345',
   role: 'admin' as const
 };
 
 export const DEMO_STUDENT = {
-  email: 'student@cakexperiment.demo',
+  email: 'student@strem.demo',
   password: 'Student@12345',
   role: 'student' as const
 };
 
 const STORAGE_KEYS = {
-  USERS: 'cakexperiment_users',
-  CATEGORIES: 'cakexperiment_categories',
-  COURSES: 'cakexperiment_courses',
-  MODULES: 'cakexperiment_modules',
-  ENROLLMENTS: 'cakexperiment_enrollments',
-  ORDERS: 'cakexperiment_orders',
-  PAYMENTS: 'cakexperiment_payments',
-  REVIEWS: 'cakexperiment_reviews',
-  SETTINGS: 'cakexperiment_settings',
-  SESSION: 'cakexperiment_session',
-  BAKERY_PRODUCTS: 'cakexperiment_bakery_products',
-  BAKERY_ORDERS: 'cakexperiment_bakery_orders'
+  USERS: 'strem_users',
+  CATEGORIES: 'strem_categories',
+  COURSES: 'strem_courses',
+  MODULES: 'strem_modules',
+  ENROLLMENTS: 'strem_enrollments',
+  ORDERS: 'strem_orders',
+  PAYMENTS: 'strem_payments',
+  REVIEWS: 'strem_reviews',
+  SETTINGS: 'strem_settings',
+  SESSION: 'strem_session',
+  BAKERY_PRODUCTS: 'strem_bakery_products',
+  BAKERY_ORDERS: 'strem_bakery_orders'
 };
 
 // Seed Categories
@@ -579,7 +579,7 @@ const initialCourses: Course[] = [
     title: 'Buttercream Decoration Masterclass',
     slug: 'buttercream-decoration-masterclass',
     shortDescription: 'Master the art of silky Swiss meringue buttercream, crisp palette knife textures, and breathtaking floral rosettes.',
-    description: 'Step inside the professional studio of Cakexperiment to elevate your cake decorating from amateur to artisanal luxury. In this masterclass, you will learn the exact chemistry of fail-safe Swiss meringue buttercream, understand nozzle dynamics, construct flawless smooth side walls with acrylic disks, and pipe romantic floral rosettes inspired by classic Parisian patisseries.',
+    description: 'Step inside the professional studio of Strem to elevate your cake decorating from amateur to artisanal luxury. In this masterclass, you will learn the exact chemistry of fail-safe Swiss meringue buttercream, understand nozzle dynamics, construct flawless smooth side walls with acrylic disks, and pipe romantic floral rosettes inspired by classic Parisian patisseries.',
     thumbnail: '/images/hero-cake.png', // The stunning reference cake image
     previewMedia: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
     categoryId: 'cat-2',
@@ -587,7 +587,7 @@ const initialCourses: Course[] = [
     instructorId: 'inst-1',
     instructorName: 'Chef Anisha Arthur',
     instructorAvatar: '/images/chef-anisha.jpg',
-    instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Cakexperiment with over 10 years of bespoke artisanal pastry experience.',
+    instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Strem with over 10 years of bespoke artisanal pastry experience.',
     skillLevel: 'All Levels',
     learningOutcomes: [
       'Master the Swiss meringue buttercream formula for all weather climates',
@@ -633,7 +633,7 @@ const initialCourses: Course[] = [
     instructorId: 'inst-1',
     instructorName: 'Chef Anisha Arthur',
     instructorAvatar: '/images/chef-anisha.jpg',
-    instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Cakexperiment with over 10 years of bespoke artisanal pastry experience.',
+    instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Strem with over 10 years of bespoke artisanal pastry experience.',
     skillLevel: 'Beginner',
     learningOutcomes: [
       'Understand the chemical interaction of leavening agents and flours',
@@ -676,7 +676,7 @@ const initialCourses: Course[] = [
     instructorId: 'inst-1',
     instructorName: 'Chef Anisha Arthur',
     instructorAvatar: '/images/chef-anisha.jpg',
-    instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Cakexperiment with over 10 years of bespoke artisanal pastry experience.',
+    instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Strem with over 10 years of bespoke artisanal pastry experience.',
     skillLevel: 'Intermediate',
     learningOutcomes: [
       'Construct wafer paper sails and delicate translucent butterflies',
@@ -719,7 +719,7 @@ const initialCourses: Course[] = [
     instructorId: 'inst-1',
     instructorName: 'Chef Anisha Arthur',
     instructorAvatar: '/images/chef-anisha.jpg',
-    instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Cakexperiment with over 10 years of bespoke artisanal pastry experience.',
+    instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Strem with over 10 years of bespoke artisanal pastry experience.',
     skillLevel: 'Intermediate',
     learningOutcomes: [
       'Master 1:1, 2:1 and 3:1 chocolate-to-cream ratios for every climate',
@@ -755,7 +755,7 @@ const initialCourses: Course[] = [
     instructorId: 'inst-1',
     instructorName: 'Chef Anisha Arthur',
     instructorAvatar: '/images/chef-anisha.jpg',
-    instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Cakexperiment with over 10 years of bespoke artisanal pastry experience.',
+    instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Strem with over 10 years of bespoke artisanal pastry experience.',
     skillLevel: 'Beginner',
     learningOutcomes: [
       'Core cupcake sponge baking without greasy liner peel',
@@ -791,7 +791,7 @@ const initialCourses: Course[] = [
     instructorId: 'inst-1',
     instructorName: 'Chef Anisha Arthur',
     instructorAvatar: '/images/chef-anisha.jpg',
-    instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Cakexperiment with over 10 years of bespoke artisanal pastry experience.',
+    instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Strem with over 10 years of bespoke artisanal pastry experience.',
     skillLevel: 'Advanced',
     learningOutcomes: [
       'Knead and condition sugarpaste for tropical humidity tolerance',
@@ -825,7 +825,7 @@ const initialUsers: User[] = [
     role: 'admin',
     avatar: '/images/chef-anisha.jpg',
     status: 'active',
-    bio: 'Founder, Executive Pastry Chef & Creative Director at Cakexperiment.',
+    bio: 'Founder, Executive Pastry Chef & Creative Director at Strem.',
     createdAt: '2026-01-01T00:00:00Z'
   },
   {
@@ -970,9 +970,9 @@ const initialReviews: Review[] = [];
 const LEGACY_SEED_REVIEW_ID = /^rev-[1-6]\d{2}$/;
 
 const initialSettings: AcademySettings = {
-  academyName: 'Cakexperiment',
+  academyName: 'Strem',
   tagline: 'Artisanal Cake Academy & Digital Masterclasses',
-  supportEmail: 'info.cakexperiment@gmail.com',
+  supportEmail: 'info.strem@gmail.com',
   supportPhone: '+91 73974 36722 / +91 93630 36722',
   currency: 'INR',
   currencySymbol: '₹',
@@ -1094,7 +1094,7 @@ export const initialBakeryOrders: BakeryOrder[] = [
     userId: 'usr-student',
     customerName: 'Student Baker',
     customerPhone: '9876543210',
-    customerEmail: 'student@cakexperiment.demo',
+    customerEmail: 'student@strem.demo',
     deliveryAddress: 'Flat 4B, Emerald Garden Apartments, Anna Nagar, Chennai - 600040',
     deliveryDate: 'Tomorrow, 4:00 PM',
     messageOnCake: 'Happy 25th Birthday Priya!',
@@ -1115,7 +1115,7 @@ export const initialBakeryOrders: BakeryOrder[] = [
     paymentStatus: 'PAID',
     trackingStatus: 'IN_KITCHEN',
     statusHistory: [
-      { status: 'ORDER_RECEIVED', timestamp: '2026-02-10T14:30:00Z', note: 'Order confirmed and registered in Cakexperiment kitchen queue.' },
+      { status: 'ORDER_RECEIVED', timestamp: '2026-02-10T14:30:00Z', note: 'Order confirmed and registered in Strem kitchen queue.' },
       { status: 'IN_KITCHEN', timestamp: '2026-02-10T16:00:00Z', note: 'Sponge baked fresh; Chef Anisha is layering Belgian dark ganache.' }
     ],
     whatsappUrl: 'https://wa.me/917397436722?text=Order%20CK-BK-7492',
@@ -1236,7 +1236,7 @@ class StorageService {
       role: 'student',
       avatar: '',
       status: 'active',
-      bio: 'Enthusiastic baker learning with Cakexperiment.',
+      bio: 'Enthusiastic baker learning with Strem.',
       createdAt: new Date().toISOString()
     };
 
@@ -1264,7 +1264,7 @@ class StorageService {
   private notifyDataChange(): void {
     if (typeof window !== 'undefined') {
       try {
-        window.dispatchEvent(new Event('cakexperiment-data-updated'));
+        window.dispatchEvent(new Event('strem-data-updated'));
       } catch {}
     }
   }
@@ -1339,7 +1339,7 @@ class StorageService {
         instructor_name: 'Chef Anisha Arthur',
         instructorAvatar: '/images/chef-anisha.jpg',
         instructor_avatar: '/images/chef-anisha.jpg',
-        instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Cakexperiment with over 10 years of bespoke artisanal pastry experience.',
+        instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Strem with over 10 years of bespoke artisanal pastry experience.',
         modules: mods
       };
     });
@@ -1404,7 +1404,7 @@ class StorageService {
       id: `course-${Date.now()}`,
       title: courseData.title,
       slug,
-      shortDescription: courseData.shortDescription || 'Discover professional techniques with Cakexperiment.',
+      shortDescription: courseData.shortDescription || 'Discover professional techniques with Strem.',
       description: courseData.description || 'Comprehensive step-by-step masterclass covering essential to advanced baking art.',
       thumbnail: courseData.thumbnail || '/images/hero-cake.png',
       previewMedia: courseData.previewMedia || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
@@ -1413,7 +1413,7 @@ class StorageService {
       instructorId: 'inst-1',
       instructorName: 'Chef Anisha Arthur',
       instructorAvatar: '/images/chef-anisha.jpg',
-      instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Cakexperiment.',
+      instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Strem.',
       skillLevel: courseData.skillLevel || 'All Levels',
       learningOutcomes: courseData.learningOutcomes || ['Master core culinary techniques', 'Create presentation-ready celebration cakes'],
       prerequisites: courseData.prerequisites || ['Basic kitchen enthusiasm'],
@@ -2044,7 +2044,7 @@ class StorageService {
         {
           status: 'ORDER_RECEIVED',
           timestamp: new Date().toISOString(),
-          note: 'Order confirmed and registered in Cakexperiment kitchen queue.'
+          note: 'Order confirmed and registered in Strem kitchen queue.'
         }
       ],
       createdAt: new Date().toISOString()

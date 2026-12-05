@@ -58,7 +58,7 @@ export const TermsAndConditions: React.FC = () => {
               1. Acceptance of Terms
             </h2>
             <p style={{ color: 'var(--text-muted)', margin: 0 }}>
-              Welcome to <strong>Cakexperiment Academy & Studio</strong> ("Cakexperiment", "we", "us", or "our"), accessible via <strong>thecakeexperiment.com</strong>. By visiting our website, signing up for an account, purchasing an online masterclass, or ordering physical baking goods or gift hampers, you agree to be bound by these Terms and Conditions and our associated policies. If you do not agree, please discontinue using the platform.
+              Welcome to <strong>Strem Academy & Studio</strong> ("Strem", "we", "us", or "our"), accessible via <strong>strem.com</strong>. By visiting our website, signing up for an account, purchasing an online masterclass, or ordering physical baking goods or gift hampers, you agree to be bound by these Terms and Conditions and our associated policies. If you do not agree, please discontinue using the platform.
             </p>
           </section>
 
@@ -84,7 +84,7 @@ export const TermsAndConditions: React.FC = () => {
               3. User Eligibility & Accounts
             </h2>
             <p style={{ color: 'var(--text-muted)', margin: 0 }}>
-              To access course material or complete purchases, you may be required to create an account. You agree to provide accurate, true, and complete information. You are solely responsible for safeguarding your login credentials. If you suspect unauthorized access to your account, you must notify our concierge immediately at <strong>info.cakexperiment@gmail.com</strong>.
+              To access course material or complete purchases, you may be required to create an account. You agree to provide accurate, true, and complete information. You are solely responsible for safeguarding your login credentials. If you suspect unauthorized access to your account, you must notify our concierge immediately at <strong>info.strem@gmail.com</strong>.
             </p>
           </section>
 
@@ -93,10 +93,10 @@ export const TermsAndConditions: React.FC = () => {
               4. Pricing, Currency, and Payment Gateway
             </h2>
             <p style={{ color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
-              All prices displayed on Cakexperiment are in <strong>Indian Rupees (INR ₹)</strong> and are inclusive of applicable taxes unless specified otherwise. We reserve the right to amend course or product pricing at any time without retroactive adjustment.
+              All prices displayed on Strem are in <strong>Indian Rupees (INR ₹)</strong> and are inclusive of applicable taxes unless specified otherwise. We reserve the right to amend course or product pricing at any time without retroactive adjustment.
             </p>
             <p style={{ color: 'var(--text-muted)', margin: 0 }}>
-              Online payments are processed securely through <strong>Razorpay Payment Gateway</strong> (Razorpay Software Private Limited), supporting UPI (Google Pay, PhonePe, Paytm, BHIM), Credit Cards, Debit Cards, NetBanking, and authorized digital wallets. Cakexperiment does not store raw credit/debit card numbers or CVVs on its servers. All transactions adhere to RBI and PCI-DSS compliance standards.
+              Online payments are processed securely through <strong>Razorpay Payment Gateway</strong> (Razorpay Software Private Limited), supporting UPI (Google Pay, PhonePe, Paytm, BHIM), Credit Cards, Debit Cards, NetBanking, and authorized digital wallets. Strem does not store raw credit/debit card numbers or CVVs on its servers. All transactions adhere to RBI and PCI-DSS compliance standards.
             </p>
           </section>
 
@@ -105,7 +105,7 @@ export const TermsAndConditions: React.FC = () => {
               5. Intellectual Property Rights
             </h2>
             <p style={{ color: 'var(--text-muted)', margin: 0 }}>
-              All curriculum videos, high-definition lesson footage, recipe ratios, photography, graphics, trademarks, logos, and written content available on this platform are the exclusive intellectual property of Cakexperiment Studio. Enrolled students are granted a personal, non-exclusive, non-transferable license for self-paced study. Any unauthorized recording, ripping, redistribution, reselling, or public broadcasting of course videos is strictly prohibited.
+              All curriculum videos, high-definition lesson footage, recipe ratios, photography, graphics, trademarks, logos, and written content available on this platform are the exclusive intellectual property of Strem Studio. Enrolled students are granted a personal, non-exclusive, non-transferable license for self-paced study. Any unauthorized recording, ripping, redistribution, reselling, or public broadcasting of course videos is strictly prohibited.
             </p>
           </section>
 
@@ -132,7 +132,7 @@ export const TermsAndConditions: React.FC = () => {
               Concierge & Grievance Contact
             </h3>
             <p style={{ color: 'var(--text-muted)', margin: 0 }}>
-              Cakexperiment Academy & Studio • Email: <strong>info.cakexperiment@gmail.com</strong> • Phone: <strong>+91 73974 36722 / +91 93630 36722</strong> • Operational Address: 84 7 2 Nd Street, Sabinaagr Ext Muthapudupet, Ambattur Tiruvallur, Tiruvallur, TN, IN, 600055.
+              Strem Academy & Studio • Email: <strong>info.strem@gmail.com</strong> • Phone: <strong>+91 73974 36722 / +91 93630 36722</strong> • Operational Address: 84 7 2 Nd Street, Sabinaagr Ext Muthapudupet, Ambattur Tiruvallur, Tiruvallur, TN, IN, 600055.
             </p>
           </section>
         </div>

@@ -66,7 +66,7 @@ export const ProductDetail: React.FC = () => {
           categoryName: 'Cupcakes & Dessert Boxes',
           categoryId: 'cat-desserts',
           shortDescription: 'Artisan ceramic vessel for cakes and desserts.',
-          description: 'Handcrafted in small batches at Cakexperiment Studio with premium artisan quality and food-safe finish.',
+          description: 'Handcrafted in small batches at Strem Studio with premium artisan quality and food-safe finish.',
           basePrice: 1,
           compareAtPrice: 1299,
           featured: false,

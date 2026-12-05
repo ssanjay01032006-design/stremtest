@@ -39,7 +39,7 @@ export const CourseClassroom: React.FC = () => {
   useEffect(() => {
     if (!courseId) return;
 
-    const token = localStorage.getItem('cakexperiment_auth_token');
+    const token = localStorage.getItem('strem_auth_token');
     fetch(`/api/courses/${courseId}/classroom`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {}
     })
@@ -64,7 +64,7 @@ export const CourseClassroom: React.FC = () => {
           const formattedCourse: Course = {
             ...raw,
             instructorName: 'Chef Anisha Arthur',
-            instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Cakexperiment with over 10 years of bespoke artisanal pastry experience.',
+            instructorBio: 'Founder, Executive Pastry Chef & Creative Director at Strem with over 10 years of bespoke artisanal pastry experience.',
             instructorAvatar: '/images/chef-anisha.jpg',
             learningOutcomes: Array.isArray(raw.learningOutcomes) && raw.learningOutcomes.length > 0
               ? raw.learningOutcomes
@@ -219,7 +219,7 @@ export const CourseClassroom: React.FC = () => {
       setProgress(Math.min(100, Math.round((updated.length / allLessons.length) * 100)));
     }
 
-    const token = localStorage.getItem('cakexperiment_auth_token');
+    const token = localStorage.getItem('strem_auth_token');
     try {
       const res = await fetch('/api/user/progress', {
         method: 'POST',
@@ -352,7 +352,7 @@ export const CourseClassroom: React.FC = () => {
                 autoPlay
                 poster={course.thumbnail || (course as any).image}
                 src={(() => {
-                  const token = localStorage.getItem('cakexperiment_auth_token');
+                  const token = localStorage.getItem('strem_auth_token');
                   const raw = activeLesson.videoReference || (activeLesson as any).video_reference || ((activeLesson as any).driveFileId || (activeLesson as any).drive_file_id ? `/api/videos/stream/${activeLesson.id}` : '');
                   if (raw && raw.startsWith('/api/videos/stream/') && token && !raw.includes('token=')) {
                     const sep = raw.includes('?') ? '&' : '?';
@@ -697,7 +697,7 @@ export const CourseClassroom: React.FC = () => {
                       Chef Anisha Arthur
                     </h4>
                     <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', margin: '0.4rem 0 0.8rem 0' }}>
-                      Founder, Executive Pastry Chef & Creative Director at Cakexperiment with over 10 years of bespoke artisanal pastry experience.
+                      Founder, Executive Pastry Chef & Creative Director at Strem with over 10 years of bespoke artisanal pastry experience.
                     </p>
                     <div style={{ fontSize: '0.82rem', color: 'var(--color-berry)', fontWeight: 500 }}>
                       Have questions about your batter or piping angles? Reach out via studio concierge support.

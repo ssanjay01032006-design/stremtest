@@ -56,11 +56,8 @@ export const SignIn: React.FC = () => {
         {/* Brand Header */}
         <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
           <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem', textDecoration: 'none', marginBottom: '1rem' }}>
-            <div style={{ width: '42px', height: '42px', borderRadius: '50%', backgroundColor: 'var(--color-blush)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-berry)' }}>
-              <Cake size={22} />
-            </div>
             <span style={{ fontFamily: 'var(--font-display)', fontSize: '2.2rem', fontWeight: 600, color: 'var(--color-plum)' }}>
-              Cakexperiment
+              Strem
             </span>
           </Link>
           <h1 style={{ fontSize: '1.8rem', color: 'var(--color-plum)', marginBottom: '0.4rem' }}>
@@ -177,7 +174,7 @@ export const SignIn: React.FC = () => {
 
           {/* Sign Up Link */}
           <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-            New to Cakexperiment?{' '}
+            New to Strem?{' '}
             <Link to="/signup" state={location.state} style={{ color: 'var(--color-berry)', fontWeight: 600 }}>
               Create an account
             </Link>

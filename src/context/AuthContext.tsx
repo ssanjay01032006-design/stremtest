@@ -3,7 +3,7 @@ import type { User } from '../types';
 import { storageService, DEMO_ADMIN, DEMO_STUDENT } from '../services/storage';
 import { useShopStore } from '../store/useShopStore';
 
-const TOKEN_KEY = 'cakexperiment_auth_token';
+const TOKEN_KEY = 'strem_auth_token';
 
 interface AuthContextType {
   user: User | null;
@@ -118,7 +118,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (Array.isArray(data.user.enrolledCourseIds)) {
           setEnrolledCourseIds(data.user.enrolledCourseIds);
         }
-        const hasPendingAction = Boolean(sessionStorage.getItem('cakexperiment_pending_shop_action'));
+        const hasPendingAction = Boolean(sessionStorage.getItem('strem_pending_shop_action'));
         if (hasPendingAction) {
           await useShopStore.getState().syncForUser(data.user.id);
         } else {

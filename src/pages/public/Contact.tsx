@@ -35,7 +35,7 @@ export const Contact: React.FC = () => {
             Studio Concierge
           </div>
           <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2.2rem, 4vw, 3.2rem)', color: 'var(--color-plum)', lineHeight: 1.2, marginBottom: '0.75rem' }}>
-            Get in Touch with Cakexperiment
+            Get in Touch with Strem
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '1.05rem', maxWidth: '640px', margin: '0 auto', lineHeight: 1.6 }}>
             Whether you have a question about masterclasses, custom gift hampers, physical orders, or payment assistance, our studio concierge is here to help.
@@ -62,7 +62,7 @@ export const Contact: React.FC = () => {
                 Studio Atelier & Headquarters
               </h3>
               <p style={{ color: 'var(--text-muted)', fontSize: '0.92rem', lineHeight: 1.6, margin: 0 }}>
-                Official registered merchant entity operating Cakexperiment Academy and online bakery e-commerce boutique.
+                Official registered merchant entity operating Strem Academy and online bakery e-commerce boutique.
               </p>
             </div>
 
@@ -74,7 +74,7 @@ export const Contact: React.FC = () => {
                 <div>
                   <div style={{ fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-berry)', letterSpacing: '0.04em' }}>Registered Operational Address</div>
                   <div style={{ color: 'var(--color-plum)', fontWeight: 600, fontSize: '0.95rem', marginTop: '0.2rem' }}>
-                    Cakexperiment Studio & Atelier
+                    Strem Studio & Atelier
                   </div>
                   <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.5 }}>
                     84 7 2 Nd Street, Sabinaagr Ext Muthapudupet,<br />
@@ -89,8 +89,8 @@ export const Contact: React.FC = () => {
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-berry)', letterSpacing: '0.04em' }}>Official Support Email</div>
-                  <a href="mailto:info.cakexperiment@gmail.com" style={{ color: 'var(--color-plum)', fontWeight: 600, fontSize: '0.95rem', marginTop: '0.2rem', display: 'block', textDecoration: 'none', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
-                    info.cakexperiment@gmail.com
+                  <a href="mailto:info.strem@gmail.com" style={{ color: 'var(--color-plum)', fontWeight: 600, fontSize: '0.95rem', marginTop: '0.2rem', display: 'block', textDecoration: 'none', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+                    info.strem@gmail.com
                   </a>
                   <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Responses within 12 business hours</div>
                 </div>

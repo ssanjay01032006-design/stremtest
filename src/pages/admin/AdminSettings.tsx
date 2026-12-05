@@ -118,7 +118,7 @@ export const AdminSettings: React.FC = () => {
     setOneRupeeMessage(null);
     setStoreError(null);
     try {
-      const token = localStorage.getItem('cakexperiment_auth_token');
+      const token = localStorage.getItem('strem_auth_token');
       const res = await fetch('/api/admin/set-test-pricing', {
         method: 'POST',
         credentials: 'include',
@@ -150,7 +150,7 @@ export const AdminSettings: React.FC = () => {
   const handleTestUpload = async () => {
     try {
       setUploadStatus('Uploading test asset to Neon Object Storage bucket "assets"...');
-      const testBlob = new Blob(['Test asset payload from Cakexperiment Admin Dashboard'], { type: 'text/plain' });
+      const testBlob = new Blob(['Test asset payload from Strem Admin Dashboard'], { type: 'text/plain' });
       const filename = `admin-test-${Date.now()}.txt`;
       const result = await neonService.uploadAsset(testBlob, filename, 'text/plain');
       setUploadStatus(`Upload Success!\nKey: ${result.key}\nBytes: ${result.size}`);
@@ -371,14 +371,14 @@ export const AdminSettings: React.FC = () => {
             </div>
 
             <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: '0 0 1rem' }}>
-              Private backend repository for student lesson videos. Neither students nor regular admins interact with Google Drive directly; videos are streamed seamlessly through the secure Cakexperiment backend proxy.
+              Private backend repository for student lesson videos. Neither students nor regular admins interact with Google Drive directly; videos are streamed seamlessly through the secure Strem backend proxy.
             </p>
 
             {driveStatus?.connected ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '0.5rem' }}>
                 <div style={{ fontSize: '0.82rem', color: '#68454D', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
                   <div>Storage Account: <strong>{driveStatus.email}</strong></div>
-                  <div>Dedicated Folder: <code>{driveStatus.folderName || 'Cakexperiment Masterclass Videos'}</code></div>
+                  <div>Dedicated Folder: <code>{driveStatus.folderName || 'Strem Masterclass Videos'}</code></div>
                   <div>Storage Capacity: <strong>{driveStatus.quotaUsedFormatted || '0 GB'}</strong> used of <strong>{driveStatus.quotaTotalFormatted || '15 GB'}</strong> (Free Tier)</div>
                 </div>
 

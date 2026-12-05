@@ -42,7 +42,7 @@ export function generateCertificateId(courseTitle: string): string {
 }
 
 /**
- * Draws the official CakeXperiment Certificate template onto an HTML5 canvas
+ * Draws the official Strem Certificate template onto an HTML5 canvas
  * and overlays the student's full name, instructor signature, issue date, and verification ID.
  */
 export async function drawCertificateToCanvas(
@@ -145,7 +145,7 @@ export async function downloadCertificatePDF(data: CertificateData): Promise<voi
 
   const cleanStudent = (data.studentName || 'Student').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
   const cleanCourse = (data.courseTitle || 'Masterclass').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
-  const filename = `Cakexperiment_Certificate_${cleanStudent}_${cleanCourse}.pdf`;
+  const filename = `Strem_Certificate_${cleanStudent}_${cleanCourse}.pdf`;
 
   pdf.save(filename);
 }

@@ -29,7 +29,7 @@ export const StudentDashboard: React.FC = () => {
 
     const fetchDashboardData = async () => {
       try {
-        const token = localStorage.getItem('cakexperiment_auth_token');
+        const token = localStorage.getItem('strem_auth_token');
         const res = await fetch('/api/user/courses', {
           headers: token ? { Authorization: `Bearer ${token}` } : {}
         });

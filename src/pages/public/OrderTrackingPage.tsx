@@ -18,7 +18,7 @@ import type { ProductOrder, ProductOrderStatus } from '../../types';
 
 const FIVE_TRACKING_STEPS: { key: ProductOrderStatus; label: string; desc: string; icon: React.ReactNode }[] = [
   { key: 'placed', label: 'Order Placed', desc: 'COD order received cleanly in our studio system', icon: <Clock size={18} /> },
-  { key: 'confirmed', label: 'Confirmed', desc: 'Order verified and scheduled by Cakexperiment', icon: <CheckCircle2 size={18} /> },
+  { key: 'confirmed', label: 'Confirmed', desc: 'Order verified and scheduled by Strem', icon: <CheckCircle2 size={18} /> },
   { key: 'crafting', label: 'Packed / Crafting', desc: 'Freshly prepared and sealed in protective packaging', icon: <Package size={18} /> },
   { key: 'dispatched', label: 'Dispatched', desc: 'On the way with courier partner to your doorstep', icon: <Truck size={18} /> },
   { key: 'delivered', label: 'Delivered', desc: 'Handed over & delivered successfully', icon: <HomeIcon size={18} /> }

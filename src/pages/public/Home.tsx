@@ -122,13 +122,13 @@ export const Home: React.FC = () => {
     };
 
     syncCatalogFromApi();
-    window.addEventListener('cakexperiment-data-updated', handleLocalUpdate);
+    window.addEventListener('strem-data-updated', handleLocalUpdate);
     window.addEventListener('focus', syncCatalogFromApi);
     window.addEventListener('storage', handleLocalUpdate);
 
     return () => {
       active = false;
-      window.removeEventListener('cakexperiment-data-updated', handleLocalUpdate);
+      window.removeEventListener('strem-data-updated', handleLocalUpdate);
       window.removeEventListener('focus', syncCatalogFromApi);
       window.removeEventListener('storage', handleLocalUpdate);
     };
@@ -358,7 +358,7 @@ export const Home: React.FC = () => {
     { title: '3 Months Access & Certificate', desc: 'Learn on your schedule with accredited studio diploma', icon: <Award size={20} /> }
   ];
 
-  // Why Learn With Cakexperiment (The Academy Advantage)
+  // Why Learn With Strem (The Academy Advantage)
   const whyLearnPillars = [
     {
       number: '01',
@@ -392,7 +392,7 @@ export const Home: React.FC = () => {
       number: '05',
       title: 'Accredited Studio Certification',
       description:
-        'Submit your milestone cake creation to receive an official Cakexperiment Studio Diploma to showcase on your portfolio or bakery resume.',
+        'Submit your milestone cake creation to receive an official Strem Studio Diploma to showcase on your portfolio or bakery resume.',
       icon: <GraduationCap size={26} />
     },
     {
@@ -518,11 +518,11 @@ export const Home: React.FC = () => {
   const faqs = [
     {
       q: 'How do I access my course after purchasing?',
-      a: 'You receive immediate, instant access upon enrollment! Simply log into your Cakexperiment student portal on any desktop computer, tablet, or smartphone to stream HD video lessons and download all accompanying recipe guides.'
+      a: 'You receive immediate, instant access upon enrollment! Simply log into your Strem student portal on any desktop computer, tablet, or smartphone to stream HD video lessons and download all accompanying recipe guides.'
     },
     {
       q: 'How long do I have access to the courses?',
-      a: 'All Cakexperiment masterclasses include 3 months of full on-demand access from enrollment activation. You can revisit lessons, download recipe calculators, and re-watch techniques at your own pace during this 3-month period.'
+      a: 'All Strem masterclasses include 3 months of full on-demand access from enrollment activation. You can revisit lessons, download recipe calculators, and re-watch techniques at your own pace during this 3-month period.'
     },
     {
       q: 'Are the recipes and course materials downloadable?',
@@ -542,7 +542,7 @@ export const Home: React.FC = () => {
     },
     {
       q: 'Do I receive a certificate upon finishing a masterclass?',
-      a: 'Yes. Once you complete the curriculum and upload your milestone cake photo, you will be awarded an official verified Cakexperiment Studio Certificate of Completion to showcase your skills.'
+      a: 'Yes. Once you complete the curriculum and upload your milestone cake photo, you will be awarded an official verified Strem Studio Certificate of Completion to showcase your skills.'
     }
   ];
 
@@ -867,7 +867,7 @@ export const Home: React.FC = () => {
                 }}
               >
                 <Play size={18} color="var(--color-berry)" />
-                Cakexperiment Academy — Masterclass Trailer
+                Strem Academy — Masterclass Trailer
               </div>
               <button
                 onClick={() => setIntroVideoOpen(false)}
@@ -1175,7 +1175,7 @@ export const Home: React.FC = () => {
       <BakeryProductsSection />
 
       {/* =========================================================================
-          3. WHY LEARN WITH CAKEXPERIMENT — A Complete Learning Experience
+          3. WHY LEARN WITH STREM — A Complete Learning Experience
           (Recreated precisely from the visual design reference)
           ========================================================================= */}
       <section
@@ -1207,7 +1207,7 @@ export const Home: React.FC = () => {
           <div className="reveal-on-scroll" style={{ textAlign: 'center', maxWidth: '780px', margin: '0 auto 4.5rem auto' }}>
             <div className="section-eyebrow-badge" style={{ marginBottom: '1.2rem' }}>
               <span className="section-eyebrow-line" />
-              <span className="section-eyebrow-text">WHY LEARN WITH CAKEXPERIMENT ACADEMY</span>
+              <span className="section-eyebrow-text">WHY LEARN WITH STREM ACADEMY</span>
               <span className="section-eyebrow-line" />
             </div>
 
@@ -1689,7 +1689,7 @@ export const Home: React.FC = () => {
               {/* Distinct Quote Box with Vertical Burgundy Accent Line */}
               <div className="founder-quote-box">
                 <p className="founder-quote-text">
-                  “In baking, technique creates the canvas, but understanding culinary science brings the cake alive. I created Cakexperiment to demystify high-end French patisserie and give you actionable, repeatable formulas that you can recreate in your home kitchen.”
+                  “In baking, technique creates the canvas, but understanding culinary science brings the cake alive. I created Strem to demystify high-end French patisserie and give you actionable, repeatable formulas that you can recreate in your home kitchen.”
                 </p>
               </div>
 
@@ -1717,13 +1717,13 @@ export const Home: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Card 3: Cakexperiment */}
+                {/* Card 3: Strem */}
                 <div className="founder-card">
                   <div className="founder-card-icon">
                     <Layers size={20} strokeWidth={1.8} />
                   </div>
                   <div>
-                    <h4 className="founder-card-title">Cakexperiment</h4>
+                    <h4 className="founder-card-title">Strem</h4>
                     <p className="founder-card-desc">A platform to share baking knowledge</p>
                   </div>
                 </div>
@@ -2009,7 +2009,7 @@ export const Home: React.FC = () => {
             <h2 style={{ fontSize: 'clamp(2.3rem, 3.8vw, 3.4rem)', marginBottom: '1.2rem', lineHeight: 1.2 }}>
               How You Learn with{' '}
               <span style={{ position: 'relative', display: 'inline-block', fontStyle: 'italic', color: 'var(--color-berry)', fontFamily: 'var(--font-heading)' }}>
-                Cakexperiment
+                Strem
                 <svg
                   viewBox="0 0 240 16"
                   fill="none"
@@ -2066,7 +2066,7 @@ export const Home: React.FC = () => {
               {
                 num: '04',
                 title: 'Create with Confidence',
-                desc: 'Complete the course, showcase your work, and earn your Cakexperiment certificate.',
+                desc: 'Complete the course, showcase your work, and earn your Strem certificate.',
                 image: 'https://images.unsplash.com/photo-1589330694653-ded6df03f754?auto=format&fit=crop&w=600&q=80',
                 link: '/courses',
                 poseClass: 'learning-card-pose-4'
@@ -2129,7 +2129,7 @@ export const Home: React.FC = () => {
               Transformations from Our Online Bakers
             </h2>
             <p style={{ color: 'var(--text-muted)', fontSize: '1.05rem', lineHeight: 1.6 }}>
-              Discover how home bakers, career switchers, and studio founders transformed their skills with Cakexperiment.
+              Discover how home bakers, career switchers, and studio founders transformed their skills with Strem.
             </p>
           </div>
         </div>
@@ -2214,7 +2214,7 @@ export const Home: React.FC = () => {
                       {review.userName}
                     </div>
                     <div style={{ fontSize: '0.76rem', color: 'var(--text-light)' }}>
-                      Cakexperiment Graduate
+                      Strem Graduate
                     </div>
                   </div>
                 </div>

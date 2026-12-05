@@ -40,7 +40,7 @@ export const AdminCategories: React.FC = () => {
   };
 
   const getAuthHeaders = (): Record<string, string> => {
-    const token = localStorage.getItem('cakexperiment_auth_token');
+    const token = localStorage.getItem('strem_auth_token');
     return token ? { Authorization: `Bearer ${token}` } : {};
   };
 

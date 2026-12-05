@@ -75,7 +75,7 @@ export const AdminUsers: React.FC = () => {
     setActionUserId(u.id);
 
     try {
-      const token = localStorage.getItem('cakexperiment_auth_token');
+      const token = localStorage.getItem('strem_auth_token');
       const res = await fetch(`/api/admin/users/${u.id}/status`, {
         method: 'POST',
         credentials: 'include',
@@ -107,7 +107,7 @@ export const AdminUsers: React.FC = () => {
     setDeleteError(null);
 
     try {
-      const token = localStorage.getItem('cakexperiment_auth_token');
+      const token = localStorage.getItem('strem_auth_token');
       const res = await fetch(`/api/admin/users/${encodeURIComponent(deleteTarget.id)}`, {
         method: 'DELETE',
         credentials: 'include',

@@ -11,12 +11,8 @@ export const Footer: React.FC = () => {
           {/* Brand Info */}
           <div style={{ gridColumn: 'span 1' }}>
             <div style={{ marginBottom: '1.2rem' }}>
-              <Link to="/" style={{ display: 'inline-block', backgroundColor: '#FFFFFF', padding: '0.45rem 0.9rem', borderRadius: '14px', boxShadow: '0 4px 14px rgba(0,0,0,0.25)' }}>
-                <img
-                  src="/images/logo.png"
-                  alt="CakeXperiment"
-                  style={{ height: '48px', width: 'auto', objectFit: 'contain', display: 'block' }}
-                />
+              <Link to="/" style={{ display: 'inline-block', fontFamily: 'var(--font-display)', fontSize: '2.2rem', fontWeight: 600, color: '#FFF8F5', textDecoration: 'none', letterSpacing: '0.02em', lineHeight: 1 }}>
+                Strem
               </Link>
             </div>
             <p style={{ color: 'var(--color-rose)', fontSize: '0.92rem', lineHeight: 1.7, marginBottom: '1.5rem' }}>
@@ -72,7 +68,7 @@ export const Footer: React.FC = () => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', fontSize: '0.9rem', color: '#FFF8F5', opacity: 0.85 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                 <Mail size={16} color="var(--color-rose)" />
-                <a href="mailto:info.cakexperiment@gmail.com" style={{ color: '#FFF8F5', textDecoration: 'none' }}>info.cakexperiment@gmail.com</a>
+                <a href="mailto:info.strem@gmail.com" style={{ color: '#FFF8F5', textDecoration: 'none' }}>info.strem@gmail.com</a>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                 <Phone size={16} color="var(--color-rose)" />
@@ -118,7 +114,7 @@ export const Footer: React.FC = () => {
         {/* Bottom Legal Policies Bar (Razorpay Required Links) */}
         <div style={{ paddingTop: '2rem', borderTop: '1px solid rgba(220, 165, 175, 0.2)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', fontSize: '0.82rem', color: 'var(--color-rose)' }}>
           <div>
-            &copy; {new Date().getFullYear()} Cakexperiment Academy & Studio. All rights reserved. Made with <Heart size={13} style={{ display: 'inline', color: 'var(--color-rose)', verticalAlign: 'middle' }} /> for passionate bakers.
+            &copy; {new Date().getFullYear()} Strem Academy & Studio. All rights reserved. Made with <Heart size={13} style={{ display: 'inline', color: 'var(--color-rose)', verticalAlign: 'middle' }} /> for passionate bakers.
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.25rem' }}>
             <Link to="/terms-and-conditions" style={{ color: 'var(--color-rose)', textDecoration: 'none' }}>Terms & Conditions</Link>

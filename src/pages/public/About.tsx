@@ -18,7 +18,7 @@ export const About: React.FC = () => {
             Crafting Cakes as Fine Art
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '1.15rem', lineHeight: 1.7, maxWidth: '640px', margin: '0 auto' }}>
-            Cakexperiment was founded with a clear mission: to bring the refinement, precision, and romantic artistry of luxury Parisian cake design into every home kitchen.
+            Strem was founded with a clear mission: to bring the refinement, precision, and romantic artistry of luxury Parisian cake design into every home kitchen.
           </p>
         </div>
       </section>
@@ -54,7 +54,7 @@ export const About: React.FC = () => {
               </p>
 
               <p style={{ color: 'var(--text-muted)', fontSize: '1.02rem', lineHeight: 1.7, marginBottom: '2rem' }}>
-                At Cakexperiment, every single masterclass is filmed with high-definition macro cameras to capture every nuance. We balance the strict chemistry of European pastry technique with boundless creative experimentation.
+                At Strem, every single masterclass is filmed with high-definition macro cameras to capture every nuance. We balance the strict chemistry of European pastry technique with boundless creative experimentation.
               </p>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1.5rem', marginBottom: '2.5rem' }}>
@@ -82,7 +82,7 @@ export const About: React.FC = () => {
         <div className="container">
           <div style={{ textAlign: 'center', maxWidth: '600px', margin: '0 auto 3.5rem auto' }}>
             <h2 style={{ fontSize: '2.4rem', color: 'var(--color-plum)', marginBottom: '0.8rem' }}>
-              The Four Pillars of Cakexperiment
+              The Four Pillars of Strem
             </h2>
             <p style={{ color: 'var(--text-muted)', fontSize: '1rem' }}>
               How we approach culinary education differently from generic video platforms.

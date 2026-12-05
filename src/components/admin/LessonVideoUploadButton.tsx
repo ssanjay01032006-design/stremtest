@@ -84,7 +84,7 @@ export const LessonVideoUploadButton: React.FC<LessonVideoUploadButtonProps> = (
     if (probedUrlRef.current === currentVideoReference) return;
     probedUrlRef.current = currentVideoReference;
 
-    const token = localStorage.getItem('cakexperiment_auth_token');
+    const token = localStorage.getItem('strem_auth_token');
     const probeUrl =
       token && currentVideoReference.startsWith('/api/videos/stream/') && !currentVideoReference.includes('token=')
         ? `${currentVideoReference}${currentVideoReference.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`
@@ -151,7 +151,7 @@ export const LessonVideoUploadButton: React.FC<LessonVideoUploadButtonProps> = (
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
 
-    const token = localStorage.getItem('cakexperiment_auth_token');
+    const token = localStorage.getItem('strem_auth_token');
     const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
 
     const retryAsync = async <T,>(fn: () => Promise<T>, maxAttempts = 3): Promise<T> => {

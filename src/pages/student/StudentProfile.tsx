@@ -12,7 +12,7 @@ export const StudentProfile: React.FC = () => {
   // Profile Form State
   const [name, setName] = useState(user?.name || '');
   const [phone, setPhone] = useState((user as any)?.phone || '');
-  const [bio, setBio] = useState((user as any)?.bio || 'Enthusiastic baker learning with Cakexperiment.');
+  const [bio, setBio] = useState((user as any)?.bio || 'Enthusiastic baker learning with Strem.');
   const [profileSuccess, setProfileSuccess] = useState<string | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
 
@@ -26,7 +26,7 @@ export const StudentProfile: React.FC = () => {
 
   useEffect(() => {
     // Fetch latest profile from Neon PostgreSQL
-    const token = localStorage.getItem('cakexperiment_auth_token');
+    const token = localStorage.getItem('strem_auth_token');
     fetch('/api/user/profile', {
       headers: token ? { Authorization: `Bearer ${token}` } : {}
     })
@@ -35,7 +35,7 @@ export const StudentProfile: React.FC = () => {
         if (data?.profile) {
           setName(data.profile.name || user?.name || '');
           setPhone(data.profile.phone || '');
-          setBio(data.profile.bio || 'Enthusiastic baker learning with Cakexperiment.');
+          setBio(data.profile.bio || 'Enthusiastic baker learning with Strem.');
         }
       })
       .catch(() => {});
@@ -47,7 +47,7 @@ export const StudentProfile: React.FC = () => {
     setProfileLoading(true);
 
     try {
-      const token = localStorage.getItem('cakexperiment_auth_token');
+      const token = localStorage.getItem('strem_auth_token');
       const res = await fetch('/api/user/profile', {
         method: 'PUT',
         headers: {
@@ -89,7 +89,7 @@ export const StudentProfile: React.FC = () => {
 
     setPasswordLoading(true);
     try {
-      const token = localStorage.getItem('cakexperiment_auth_token');
+      const token = localStorage.getItem('strem_auth_token');
       const res = await fetch('/api/user/change-password', {
         method: 'POST',
         headers: {

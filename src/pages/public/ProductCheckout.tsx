@@ -84,7 +84,7 @@ export const ProductCheckout: React.FC = () => {
 
     const prefillFromAccount = async () => {
       try {
-        const token = localStorage.getItem('cakexperiment_auth_token');
+        const token = localStorage.getItem('strem_auth_token');
         const [profileRes, savedAddresses] = await Promise.all([
           fetch('/api/user/profile', {
             credentials: 'include',
@@ -188,7 +188,7 @@ export const ProductCheckout: React.FC = () => {
     try {
       await razorpayService.openCheckout({
         amount: finalTotal,
-        name: `Cakexperiment Atelier - ${desc}`,
+        name: `Strem Atelier - ${desc}`,
         description: `Order delivery to ${form.city}, ${form.state}`,
         orderType: 'PRODUCT',
         prefill: {

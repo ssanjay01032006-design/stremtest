@@ -28,7 +28,7 @@ export const AdminCourses: React.FC = () => {
 
   const fetchAdminCourses = async () => {
     try {
-      const token = localStorage.getItem('cakexperiment_auth_token');
+      const token = localStorage.getItem('strem_auth_token');
       const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
       const [coursesRes, catsRes] = await Promise.all([
         fetch('/api/admin/courses', { headers }),
@@ -76,7 +76,7 @@ export const AdminCourses: React.FC = () => {
     storageService.saveCourse({ ...course, status: newStatus });
 
     try {
-      const token = localStorage.getItem('cakexperiment_auth_token');
+      const token = localStorage.getItem('strem_auth_token');
       await fetch(`/api/admin/courses/${course.id}/publish`, {
         method: 'POST',
         headers: token ? { Authorization: `Bearer ${token}` } : {}
@@ -97,7 +97,7 @@ export const AdminCourses: React.FC = () => {
       setCourses(prev => prev.filter(c => c.id !== deleteTarget.id));
       storageService.deleteCourse(deleteTarget.id);
 
-      const token = localStorage.getItem('cakexperiment_auth_token');
+      const token = localStorage.getItem('strem_auth_token');
       await fetch(`/api/admin/courses/${encodeURIComponent(deleteTarget.id)}`, {
         method: 'DELETE',
         headers: token ? { Authorization: `Bearer ${token}` } : {}

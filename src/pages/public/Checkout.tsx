@@ -88,7 +88,7 @@ export const Checkout: React.FC = () => {
         },
         onSuccess: async (rzpRes) => {
           try {
-            const token = localStorage.getItem('cakexperiment_auth_token');
+            const token = localStorage.getItem('strem_auth_token');
             const res = await fetch('/api/orders/razorpay/process', {
               method: 'POST',
               headers: {
@@ -149,7 +149,7 @@ export const Checkout: React.FC = () => {
     setIsSubmitting(true);
 
     try {
-      const token = localStorage.getItem('cakexperiment_auth_token');
+      const token = localStorage.getItem('strem_auth_token');
       const res = await fetch('/api/orders/create', {
         method: 'POST',
         headers: {
