@@ -211,31 +211,27 @@ export const CustomYouTubePlayer: React.FC<CustomYouTubePlayerProps> = ({
         userSelect: 'none'
       }}
     >
-      {/* YouTube IFrame Host — sized above the solid black control bar; pointerEvents: 'none' blocks clicking channel card, Share, Watch Later, and Watch on YouTube */}
+      {/* YouTube IFrame Host — full inset: 0 so YouTube's bottom bar sits behind our solid 52px #000000 control bar */}
       <div
         ref={hostRef}
         aria-label={title || 'Lesson Video'}
         style={{
           position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: '52px',
+          inset: 0,
+          width: '100%',
+          height: '100%',
           pointerEvents: 'none'
         }}
       />
 
-      {/* Poster/Cover when idle or paused — covers full video area and aligns button to exact center */}
+      {/* Poster/Cover when idle or paused — inset: 0 aligns button to exact center of iframe */}
       {!isPlaying && (
         <div
           onClick={togglePlay}
           style={{
             position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: '52px',
-            backgroundColor: hasStarted ? 'rgba(0, 0, 0, 0.82)' : '#000000',
+            inset: 0,
+            backgroundColor: hasStarted ? 'rgba(0, 0, 0, 0.85)' : '#000000',
             backgroundImage: !hasStarted && poster ? `linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.55)), url(${poster})` : undefined,
             backgroundSize: 'cover',
             backgroundPosition: 'center',
