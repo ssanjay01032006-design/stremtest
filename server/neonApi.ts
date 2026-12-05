@@ -21,18 +21,6 @@ import {
 import { handleCommerceRoute } from './ecommerceApi.ts';
 import { handleGoogleAuth, handleGoogleCallback } from './googleAuth.ts';
 import {
-  handleDriveAuth,
-  handleDriveCallback,
-  handleDriveStatus,
-  handleDriveDisconnect,
-  handleInitiateUpload,
-  handleUploadChunk,
-  handleCompleteDirectUpload,
-  handleDeleteVideo,
-  handleVideoStream,
-  deleteDriveFileById
-} from './googleDriveStorage.ts';
-import {
   ensureYouTubeSchema,
   handleYouTubeAuth,
   handleYouTubeCallback,
@@ -490,48 +478,7 @@ export async function handleNeonApi(req: IncomingMessage, res: ServerResponse, n
     }
 
     // -------------------------------------------------------------
-    // 4. GOOGLE DRIVE PRIVATE VIDEO STORAGE & STREAMING ENDPOINTS
-    // -------------------------------------------------------------
-    if (pathname === '/api/admin/storage/google-drive/auth' && req.method === 'GET') {
-      const adminSession = await getAuthenticatedUser(req);
-      if (!adminSession || adminSession.role !== 'ADMIN') {
-        res.statusCode = 403;
-        res.end(JSON.stringify({ error: 'Admin authentication required.' }));
-        return;
-      }
-      await handleDriveAuth(req, res, adminSession);
-      return;
-    }
-
-    if (pathname === '/api/admin/storage/google-drive/callback' && req.method === 'GET') {
-      await handleDriveCallback(rawUrl, req, res);
-      return;
-    }
-
-    if (pathname === '/api/admin/storage/google-drive/status' && req.method === 'GET') {
-      const adminSession = await getAuthenticatedUser(req);
-      if (!adminSession || adminSession.role !== 'ADMIN') {
-        res.statusCode = 403;
-        res.end(JSON.stringify({ error: 'Admin authentication required.' }));
-        return;
-      }
-      await handleDriveStatus(req, res);
-      return;
-    }
-
-    if (pathname === '/api/admin/storage/google-drive/disconnect' && req.method === 'POST') {
-      const adminSession = await getAuthenticatedUser(req);
-      if (!adminSession || adminSession.role !== 'ADMIN') {
-        res.statusCode = 403;
-        res.end(JSON.stringify({ error: 'Admin authentication required.' }));
-        return;
-      }
-      await handleDriveDisconnect(req, res);
-      return;
-    }
-
-    // -------------------------------------------------------------
-    // 4b. YOUTUBE DIRECT UPLOAD & PLAYBACK ENDPOINTS
+    // 4. YOUTUBE DIRECT UPLOAD & PLAYBACK ENDPOINTS
     // -------------------------------------------------------------
     if (pathname === '/api/admin/storage/youtube/auth' && req.method === 'GET') {
       const adminSession = await getAuthenticatedUser(req);
@@ -601,60 +548,6 @@ export async function handleNeonApi(req: IncomingMessage, res: ServerResponse, n
         return;
       }
       await handleYouTubeVideoStatus(rawUrl, req, res);
-      return;
-    }
-
-    if (pathname === '/api/admin/videos/initiate-upload' && req.method === 'POST') {
-      const adminSession = await getAuthenticatedUser(req);
-      if (!adminSession || adminSession.role !== 'ADMIN') {
-        res.statusCode = 403;
-        res.end(JSON.stringify({ error: 'Admin authentication required.' }));
-        return;
-      }
-      const body = await readJsonBody(req);
-      const reqOrigin = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
-      await handleInitiateUpload(body, res, reqOrigin);
-      return;
-    }
-
-    if (pathname === '/api/admin/videos/complete-upload' && req.method === 'POST') {
-      const adminSession = await getAuthenticatedUser(req);
-      if (!adminSession || adminSession.role !== 'ADMIN') {
-        res.statusCode = 403;
-        res.end(JSON.stringify({ error: 'Admin authentication required.' }));
-        return;
-      }
-      const body = await readJsonBody(req);
-      await handleCompleteDirectUpload(body, res);
-      return;
-    }
-
-    if (pathname === '/api/admin/videos/upload-chunk' && req.method === 'POST') {
-      const adminSession = await getAuthenticatedUser(req);
-      if (!adminSession || adminSession.role !== 'ADMIN') {
-        res.statusCode = 403;
-        res.end(JSON.stringify({ error: 'Admin authentication required.' }));
-        return;
-      }
-      await handleUploadChunk(req, res, parsedUrl);
-      return;
-    }
-
-    if (pathname.startsWith('/api/admin/videos/') && req.method === 'DELETE') {
-      const adminSession = await getAuthenticatedUser(req);
-      if (!adminSession || adminSession.role !== 'ADMIN') {
-        res.statusCode = 403;
-        res.end(JSON.stringify({ error: 'Admin authentication required.' }));
-        return;
-      }
-      const lessonId = pathname.replace('/api/admin/videos/', '');
-      await handleDeleteVideo(lessonId, res);
-      return;
-    }
-
-    if (pathname.startsWith('/api/videos/stream/') && req.method === 'GET') {
-      const lessonId = pathname.replace('/api/videos/stream/', '');
-      await handleVideoStream(req, res, lessonId, getAuthenticatedUser);
       return;
     }
 
@@ -2757,18 +2650,6 @@ async function handleAdminSaveCourse(targetCourseId: string | null, req: Incomin
   `;
 
   // Delete previous Google Drive videos that were replaced or removed now that Save Changes succeeded
-  const activeDriveIds = new Set<string>();
-  for (const mod of incomingModules) {
-    for (const les of (Array.isArray(mod.lessons) ? mod.lessons : [])) {
-      const id = les.driveFileId || les.drive_file_id;
-      if (id) activeDriveIds.add(id);
-    }
-  }
-  const uniqueDriveDeletes = Array.from(new Set(driveIdsToDelete)).filter((id) => !activeDriveIds.has(id));
-  for (const oldDriveId of uniqueDriveDeletes) {
-    await deleteDriveFileById(oldDriveId);
-  }
-
   res.statusCode = 200;
   res.end(JSON.stringify({
     success: true,

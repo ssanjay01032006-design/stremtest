@@ -211,29 +211,32 @@ export const CustomYouTubePlayer: React.FC<CustomYouTubePlayerProps> = ({
         userSelect: 'none'
       }}
     >
-      {/* YouTube IFrame Host — pointerEvents: 'none' blocks clicking channel card, Share, Watch Later, and Watch on YouTube */}
+      {/* YouTube IFrame Host — sized above the solid black control bar; pointerEvents: 'none' blocks clicking channel card, Share, Watch Later, and Watch on YouTube */}
       <div
         ref={hostRef}
         aria-label={title || 'Lesson Video'}
         style={{
           position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: '52px',
           pointerEvents: 'none'
         }}
       />
 
-      {/* Poster/Cover when idle or paused so YouTube's paused title/channel overlay is hidden */}
+      {/* Poster/Cover when idle or paused — covers full video area and aligns button to exact center */}
       {!isPlaying && (
         <div
           onClick={togglePlay}
           style={{
             position: 'absolute',
-            inset: 0,
+            top: 0,
+            left: 0,
+            right: 0,
             bottom: '52px',
-            backgroundColor: hasStarted ? 'rgba(18, 8, 12, 0.38)' : 'rgba(18, 8, 12, 0.72)',
-            backgroundImage: !hasStarted && poster ? `linear-gradient(rgba(18,8,12,0.55), rgba(18,8,12,0.55)), url(${poster})` : undefined,
+            backgroundColor: hasStarted ? 'rgba(0, 0, 0, 0.82)' : '#000000',
+            backgroundImage: !hasStarted && poster ? `linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.55)), url(${poster})` : undefined,
             backgroundSize: 'cover',
             backgroundPosition: 'center',
             display: 'flex',
@@ -250,12 +253,12 @@ export const CustomYouTubePlayer: React.FC<CustomYouTubePlayerProps> = ({
               width: '68px',
               height: '68px',
               borderRadius: '50%',
-              backgroundColor: 'rgba(169, 87, 104, 0.92)',
+              backgroundColor: '#A95768',
               color: '#FFFFFF',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.55)',
               transition: 'transform 0.15s ease'
             }}
           >
@@ -275,7 +278,9 @@ export const CustomYouTubePlayer: React.FC<CustomYouTubePlayerProps> = ({
           onClick={togglePlay}
           style={{
             position: 'absolute',
-            inset: 0,
+            top: 0,
+            left: 0,
+            right: 0,
             bottom: '52px',
             cursor: 'pointer',
             zIndex: 2
@@ -283,7 +288,7 @@ export const CustomYouTubePlayer: React.FC<CustomYouTubePlayerProps> = ({
         />
       )}
 
-      {/* Custom StreamTest Control Bar */}
+      {/* Solid Black StreamTest Control Bar — 100% opaque so nothing behind is visible */}
       <div
         style={{
           position: 'absolute',
@@ -291,7 +296,8 @@ export const CustomYouTubePlayer: React.FC<CustomYouTubePlayerProps> = ({
           right: 0,
           bottom: 0,
           height: '52px',
-          background: 'linear-gradient(to top, rgba(18, 8, 12, 0.95), rgba(18, 8, 12, 0.75))',
+          backgroundColor: '#000000',
+          borderTop: '1px solid rgba(255,255,255,0.08)',
           display: 'flex',
           alignItems: 'center',
           gap: '0.75rem',

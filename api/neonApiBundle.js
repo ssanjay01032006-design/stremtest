@@ -38767,8 +38767,8 @@ var require_dist_cjs16 = __commonJS({
 // server/neonApi.ts
 var import_client_s32 = __toESM(require_dist_cjs16(), 1);
 var import_node_http_handler5 = __toESM(require_dist_cjs7(), 1);
-import crypto14 from "crypto";
-import https4 from "https";
+import crypto13 from "crypto";
+import https3 from "https";
 
 // server/neonDb.ts
 import https from "https";
@@ -60435,756 +60435,10 @@ async function handleGoogleCallback(rawUrl, req, res) {
   }
 }
 
-// server/googleDriveStorage.ts
+// server/youtubeStorage.ts
 import crypto12 from "crypto";
-import https3 from "https";
 var GOOGLE_AUTH_URL2 = "https://accounts.google.com/o/oauth2/v2/auth";
 var GOOGLE_TOKEN_URL2 = "https://oauth2.googleapis.com/token";
-var GOOGLE_DRIVE_API = "https://www.googleapis.com/drive/v3";
-var GOOGLE_UPLOAD_API = "https://www.googleapis.com/upload/drive/v3";
-var DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
-var FOLDER_NAME = "Strem Masterclass Videos";
-var activeUploadSessions = /* @__PURE__ */ new Map();
-async function deleteDriveFileById(driveFileId) {
-  if (!driveFileId || !driveFileId.trim()) return;
-  try {
-    const { accessToken } = await getValidDriveAccessToken();
-    await fetch(`${GOOGLE_DRIVE_API}/files/${encodeURIComponent(driveFileId.trim())}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${accessToken}` }
-    });
-  } catch (err) {
-    console.warn("Could not delete file from Google Drive:", err);
-  }
-}
-var cleanupTimer = setInterval(() => {
-  const cutoff = Date.now() - 2 * 3600 * 1e3;
-  for (const [key, session] of activeUploadSessions.entries()) {
-    if (session.createdAt < cutoff) {
-      activeUploadSessions.delete(key);
-    }
-  }
-}, 15 * 60 * 1e3);
-if (typeof cleanupTimer.unref === "function") {
-  cleanupTimer.unref();
-}
-function getDriveOAuthRedirectUri(req) {
-  const envUri = (process.env.GOOGLE_DRIVE_REDIRECT_URI || "").trim();
-  if (envUri) {
-    return envUri;
-  }
-  const host = req.headers["x-forwarded-host"] || req.headers.host || "";
-  if (host.includes("localhost") || host.includes("127.0.0.1")) {
-    return "http://localhost:5173/api/admin/storage/google-drive/callback";
-  }
-  if (host.includes("strem.com")) {
-    return "https://strem.com/api/admin/storage/google-drive/callback";
-  }
-  if (host.includes("vercel.app")) {
-    return `https://${host}/api/admin/storage/google-drive/callback`;
-  }
-  const appBase = process.env.APP_BASE_URL || "https://strem.com";
-  return `${appBase.replace(/\/$/, "")}/api/admin/storage/google-drive/callback`;
-}
-async function getValidDriveAccessToken() {
-  const sql = getDb();
-  const rows = await sql`
-    SELECT id, refresh_token, access_token, token_expiry, folder_id, is_connected
-    FROM google_drive_storage
-    WHERE id = 'default';
-  `;
-  if (rows.length === 0 || !rows[0].refresh_token) {
-    throw new Error("Google Drive storage is not authorized. Please connect via Admin Settings.");
-  }
-  const record = rows[0];
-  const now = /* @__PURE__ */ new Date();
-  const expiry = record.token_expiry ? new Date(record.token_expiry) : /* @__PURE__ */ new Date(0);
-  if (record.access_token && expiry.getTime() - now.getTime() > 5 * 60 * 1e3) {
-    return { accessToken: record.access_token, folderId: record.folder_id || "" };
-  }
-  const clientId = process.env.GOOGLE_DRIVE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_DRIVE_CLIENT_SECRET;
-  if (!clientId || !clientSecret) {
-    throw new Error("Google Drive client credentials are not configured on the server.");
-  }
-  const params = new URLSearchParams({
-    client_id: clientId,
-    client_secret: clientSecret,
-    refresh_token: record.refresh_token,
-    grant_type: "refresh_token"
-  });
-  const res = await fetch(GOOGLE_TOKEN_URL2, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: params.toString()
-  });
-  if (!res.ok) {
-    const errText = await res.text();
-    await sql`
-      UPDATE google_drive_storage
-      SET is_connected = FALSE, updated_at = NOW()
-      WHERE id = 'default';
-    `;
-    throw new Error(`Failed to refresh Google Drive access token: ${errText}. Please reauthorize in Admin Settings.`);
-  }
-  const data = await res.json();
-  const newExpiry = new Date(Date.now() + (data.expires_in || 3600) * 1e3);
-  let folderId = record.folder_id;
-  if (!folderId) {
-    folderId = await ensureDriveFolder(data.access_token);
-  }
-  await sql`
-    UPDATE google_drive_storage
-    SET access_token = ${data.access_token},
-        token_expiry = ${newExpiry.toISOString()},
-        folder_id = ${folderId},
-        is_connected = TRUE,
-        last_verified_at = NOW(),
-        updated_at = NOW()
-    WHERE id = 'default';
-  `;
-  return { accessToken: data.access_token, folderId };
-}
-async function ensureDriveFolder(accessToken) {
-  const query = encodeURIComponent(`name='${FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
-  const searchRes = await fetch(`${GOOGLE_DRIVE_API}/files?q=${query}&fields=files(id,name)`, {
-    headers: { Authorization: `Bearer ${accessToken}` }
-  });
-  if (searchRes.ok) {
-    const data = await searchRes.json();
-    if (data.files && data.files.length > 0 && data.files[0].id) {
-      return data.files[0].id;
-    }
-  }
-  const createRes = await fetch(`${GOOGLE_DRIVE_API}/files`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      name: FOLDER_NAME,
-      mimeType: "application/vnd.google-apps.folder",
-      description: "Private Strem Masterclass Video Repository"
-    })
-  });
-  if (!createRes.ok) {
-    const errText = await createRes.text();
-    throw new Error(`Failed to create Strem video folder: ${errText}`);
-  }
-  const created = await createRes.json();
-  return created.id;
-}
-async function fetchDriveQuota(accessToken) {
-  try {
-    const res = await fetch(`${GOOGLE_DRIVE_API}/about?fields=storageQuota`, {
-      headers: { Authorization: `Bearer ${accessToken}` }
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const used = parseInt(data.storageQuota?.usage || "0", 10);
-      const total = parseInt(data.storageQuota?.limit || "16106127360", 10);
-      return { used, total };
-    }
-  } catch (err) {
-    console.warn("Could not query Drive quota:", err);
-  }
-  return { used: 0, total: 16106127360 };
-}
-async function handleDriveAuth(req, res, adminUser) {
-  const clientId = process.env.GOOGLE_DRIVE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_DRIVE_CLIENT_SECRET;
-  if (!clientId || !clientSecret) {
-    res.statusCode = 500;
-    res.setHeader("Content-Type", "application/json");
-    res.end(JSON.stringify({ error: "Google Drive client credentials are not configured on the server." }));
-    return;
-  }
-  const redirectUri = getDriveOAuthRedirectUri(req);
-  const nonce = crypto12.randomBytes(24).toString("hex");
-  const payload = JSON.stringify({ nonce, adminId: adminUser.userId, timestamp: Date.now() });
-  const b64 = Buffer.from(payload).toString("base64url");
-  const sig = crypto12.createHmac("sha256", clientSecret).update(b64).digest("base64url");
-  const state2 = `${b64}.${sig}`;
-  const authUrl = new URL(GOOGLE_AUTH_URL2);
-  authUrl.searchParams.set("client_id", clientId);
-  authUrl.searchParams.set("redirect_uri", redirectUri);
-  authUrl.searchParams.set("response_type", "code");
-  authUrl.searchParams.set("scope", DRIVE_SCOPE);
-  authUrl.searchParams.set("access_type", "offline");
-  authUrl.searchParams.set("prompt", "consent");
-  authUrl.searchParams.set("state", state2);
-  const isProduction = process.env.NODE_ENV === "production" || req.headers.host && !req.headers.host.includes("localhost");
-  const secureFlag = isProduction ? "; Secure" : "";
-  res.statusCode = 302;
-  res.setHeader("Location", authUrl.toString());
-  res.setHeader(
-    "Set-Cookie",
-    `strem_drive_state=${nonce}; HttpOnly; Path=/; SameSite=Lax; Max-Age=600${secureFlag}`
-  );
-  res.end();
-}
-async function handleDriveCallback(rawUrl, req, res) {
-  const clientId = process.env.GOOGLE_DRIVE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_DRIVE_CLIENT_SECRET;
-  if (!clientId || !clientSecret) {
-    res.statusCode = 302;
-    res.setHeader("Location", "/admin/settings?error=drive_config_missing");
-    res.end();
-    return;
-  }
-  const parsedUrl = new URL(rawUrl, "http://localhost");
-  const code = parsedUrl.searchParams.get("code");
-  const state2 = parsedUrl.searchParams.get("state");
-  const error3 = parsedUrl.searchParams.get("error");
-  if (error3 || !code || !state2) {
-    res.statusCode = 302;
-    res.setHeader("Location", `/admin/settings?error=drive_auth_cancelled&message=${encodeURIComponent(error3 || "Authorization was cancelled")}`);
-    res.end();
-    return;
-  }
-  const parts = state2.split(".");
-  if (parts.length !== 2) {
-    res.statusCode = 302;
-    res.setHeader("Location", "/admin/settings?error=invalid_drive_state");
-    res.end();
-    return;
-  }
-  const [b64Payload, sig] = parts;
-  const expectedSig = crypto12.createHmac("sha256", clientSecret).update(b64Payload).digest("base64url");
-  if (sig !== expectedSig) {
-    res.statusCode = 302;
-    res.setHeader("Location", "/admin/settings?error=drive_state_tampered");
-    res.end();
-    return;
-  }
-  const redirectUri = getDriveOAuthRedirectUri(req);
-  try {
-    const body = new URLSearchParams({
-      code,
-      client_id: clientId,
-      client_secret: clientSecret,
-      redirect_uri: redirectUri,
-      grant_type: "authorization_code"
-    });
-    const tokenRes = await fetch(GOOGLE_TOKEN_URL2, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: body.toString()
-    });
-    if (!tokenRes.ok) {
-      const errText = await tokenRes.text();
-      throw new Error(`Token exchange failed: ${errText}`);
-    }
-    const tokenData = await tokenRes.json();
-    if (!tokenData.access_token) {
-      throw new Error("No access token received from Google.");
-    }
-    let connectedEmail = "storage@strem.com";
-    try {
-      const userinfoRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-        headers: { Authorization: `Bearer ${tokenData.access_token}` }
-      });
-      if (userinfoRes.ok) {
-        const u = await userinfoRes.json();
-        if (u.email) connectedEmail = u.email;
-      }
-    } catch {
-    }
-    let folderId = "";
-    try {
-      folderId = await ensureDriveFolder(tokenData.access_token);
-    } catch (e5) {
-      console.warn("Could not auto-create folder in Drive:", e5?.message || e5);
-    }
-    let used = 0;
-    let total = 15 * 1024 * 1024 * 1024;
-    try {
-      const q3 = await fetchDriveQuota(tokenData.access_token);
-      used = q3.used;
-      total = q3.total;
-    } catch (e5) {
-      console.warn("Could not fetch Drive quota:", e5?.message || e5);
-    }
-    const expiry = new Date(Date.now() + (tokenData.expires_in || 3600) * 1e3);
-    const sql = getDb();
-    if (tokenData.refresh_token) {
-      await sql`
-        INSERT INTO google_drive_storage (
-          id, connected_email, refresh_token, access_token, token_expiry,
-          folder_id, folder_name, storage_quota_used, storage_quota_total,
-          is_connected, last_verified_at, updated_at
-        )
-        VALUES (
-          'default', ${connectedEmail}, ${tokenData.refresh_token}, ${tokenData.access_token}, ${expiry.toISOString()},
-          ${folderId}, ${FOLDER_NAME}, ${used}, ${total},
-          TRUE, NOW(), NOW()
-        )
-        ON CONFLICT (id) DO UPDATE SET
-          connected_email = EXCLUDED.connected_email,
-          refresh_token = EXCLUDED.refresh_token,
-          access_token = EXCLUDED.access_token,
-          token_expiry = EXCLUDED.token_expiry,
-          folder_id = EXCLUDED.folder_id,
-          storage_quota_used = EXCLUDED.storage_quota_used,
-          storage_quota_total = EXCLUDED.storage_quota_total,
-          is_connected = TRUE,
-          last_verified_at = NOW(),
-          updated_at = NOW();
-      `;
-    } else {
-      await sql`
-        UPDATE google_drive_storage
-        SET connected_email = ${connectedEmail},
-            access_token = ${tokenData.access_token},
-            token_expiry = ${expiry.toISOString()},
-            folder_id = ${folderId},
-            storage_quota_used = ${used},
-            storage_quota_total = ${total},
-            is_connected = TRUE,
-            last_verified_at = NOW(),
-            updated_at = NOW()
-        WHERE id = 'default';
-      `;
-    }
-    res.statusCode = 302;
-    res.setHeader("Location", "/admin/settings?drive=connected");
-    res.end();
-  } catch (err) {
-    console.error("Google Drive authorization callback exception:", err);
-    res.statusCode = 302;
-    res.setHeader("Location", `/admin/settings?error=drive_exchange_failed&message=${encodeURIComponent(err.message || "Storage authorization failed")}`);
-    res.end();
-  }
-}
-async function handleDriveStatus(_req, res) {
-  const sql = getDb();
-  const rows = await sql`
-    SELECT id, connected_email, folder_id, folder_name, storage_quota_used, storage_quota_total, is_connected, last_verified_at
-    FROM google_drive_storage
-    WHERE id = 'default';
-  `;
-  if (rows.length === 0 || !rows[0].is_connected) {
-    res.statusCode = 200;
-    res.end(JSON.stringify({
-      connected: false,
-      message: "Google Drive storage is not connected."
-    }));
-    return;
-  }
-  const record = rows[0];
-  let quotaUsed = Number(record.storage_quota_used || 0);
-  let quotaTotal = Number(record.storage_quota_total || 16106127360);
-  try {
-    const { accessToken } = await getValidDriveAccessToken();
-    const live = await fetchDriveQuota(accessToken);
-    quotaUsed = live.used;
-    quotaTotal = live.total;
-    await sql`
-      UPDATE google_drive_storage
-      SET storage_quota_used = ${quotaUsed}, storage_quota_total = ${quotaTotal}, updated_at = NOW()
-      WHERE id = 'default';
-    `;
-  } catch {
-  }
-  const quotaRemaining = Math.max(0, quotaTotal - quotaUsed);
-  res.statusCode = 200;
-  res.end(JSON.stringify({
-    connected: true,
-    email: record.connected_email || "Connected Dedicated Account",
-    folderName: record.folder_name || FOLDER_NAME,
-    quotaUsed,
-    quotaTotal,
-    quotaRemaining,
-    quotaUsedFormatted: (quotaUsed / (1024 * 1024 * 1024)).toFixed(2) + " GB",
-    quotaTotalFormatted: (quotaTotal / (1024 * 1024 * 1024)).toFixed(2) + " GB",
-    quotaPercentUsed: Math.min(100, Math.round(quotaUsed / quotaTotal * 100)),
-    lastVerifiedAt: record.last_verified_at
-  }));
-}
-async function handleDriveDisconnect(_req, res) {
-  const sql = getDb();
-  await sql`
-    UPDATE google_drive_storage
-    SET is_connected = FALSE, access_token = NULL, refresh_token = NULL, updated_at = NOW()
-    WHERE id = 'default';
-  `;
-  res.statusCode = 200;
-  res.end(JSON.stringify({ success: true, message: "Google Drive storage disconnected." }));
-}
-async function handleInitiateUpload(body, res, reqOrigin) {
-  const { filename, fileSize, mimeType, lessonId, courseId, moduleId, deferLessonUpdate } = body;
-  if (!filename || !fileSize || !lessonId) {
-    res.statusCode = 400;
-    res.end(JSON.stringify({ error: "Missing required parameters: filename, fileSize, lessonId." }));
-    return;
-  }
-  const validMimes = ["video/mp4", "video/webm", "video/quicktime", "video/x-matroska", "video/ogg"];
-  const ext = filename.split(".").pop()?.toLowerCase();
-  const validExts = ["mp4", "webm", "mov", "mkv", "ogg"];
-  if (!validMimes.includes(mimeType) && (!ext || !validExts.includes(ext))) {
-    res.statusCode = 400;
-    res.end(JSON.stringify({ error: "Unsupported video format. Allowed: MP4, WebM, MOV, MKV." }));
-    return;
-  }
-  const { accessToken, folderId } = await getValidDriveAccessToken();
-  const cleanExt = ext || "mp4";
-  const internalFilename = `strem-${lessonId}-${Date.now()}.${cleanExt}`;
-  const metadata = {
-    name: internalFilename,
-    parents: folderId ? [folderId] : void 0,
-    description: `Strem Lesson Video | Original: ${filename}`
-  };
-  const initHeaders = {
-    Authorization: `Bearer ${accessToken}`,
-    "Content-Type": "application/json; charset=UTF-8",
-    "X-Upload-Content-Type": mimeType || "video/mp4",
-    "X-Upload-Content-Length": String(fileSize)
-  };
-  if (reqOrigin) {
-    initHeaders["Origin"] = reqOrigin;
-  }
-  const initRes = await fetch(`${GOOGLE_UPLOAD_API}/files?uploadType=resumable`, {
-    method: "POST",
-    headers: initHeaders,
-    body: JSON.stringify(metadata)
-  });
-  if (!initRes.ok) {
-    const errText = await initRes.text();
-    throw new Error(`Google Drive resumable upload session creation failed: ${errText}`);
-  }
-  const resumableUrl = initRes.headers.get("location");
-  if (!resumableUrl) {
-    throw new Error("Google Drive did not return a resumable upload location header.");
-  }
-  const sessionToken = crypto12.randomBytes(24).toString("hex");
-  const sessionData = {
-    resumableUrl,
-    lessonId,
-    courseId: courseId || "",
-    moduleId: moduleId || "",
-    filename,
-    fileSize: Number(fileSize),
-    mimeType: mimeType || "video/mp4",
-    deferLessonUpdate: Boolean(deferLessonUpdate),
-    createdAt: Date.now()
-  };
-  activeUploadSessions.set(sessionToken, sessionData);
-  try {
-    const sql = getDb();
-    await sql`
-      CREATE TABLE IF NOT EXISTS drive_upload_sessions (
-        id TEXT PRIMARY KEY,
-        resumable_url TEXT NOT NULL,
-        lesson_id TEXT NOT NULL,
-        course_id TEXT,
-        module_id TEXT,
-        filename TEXT NOT NULL,
-        file_size BIGINT NOT NULL,
-        mime_type TEXT NOT NULL,
-        defer_lesson_update BOOLEAN NOT NULL DEFAULT FALSE,
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      );
-    `;
-    await sql`ALTER TABLE drive_upload_sessions ADD COLUMN IF NOT EXISTS defer_lesson_update BOOLEAN NOT NULL DEFAULT FALSE;`;
-    await sql`
-      INSERT INTO drive_upload_sessions (id, resumable_url, lesson_id, course_id, module_id, filename, file_size, mime_type, defer_lesson_update)
-      VALUES (${sessionToken}, ${resumableUrl}, ${lessonId}, ${courseId || ""}, ${moduleId || ""}, ${filename}, ${Number(fileSize)}, ${mimeType || "video/mp4"}, ${Boolean(deferLessonUpdate)})
-      ON CONFLICT (id) DO NOTHING;
-    `;
-  } catch (dbErr) {
-    console.warn("Could not persist upload session to DB (using in-memory fallback):", dbErr);
-  }
-  res.statusCode = 200;
-  res.end(JSON.stringify({
-    success: true,
-    uploadSessionId: sessionToken,
-    resumableUrl,
-    chunkSizeRecommended: 8 * 1024 * 1024,
-    // 8 MB direct to Google Drive (32x 256KB)
-    proxyChunkSizeRecommended: 1536 * 1024
-    // 1.5 MB fallback through Vercel serverless
-  }));
-}
-async function getUploadSessionById(sessionId) {
-  let session = activeUploadSessions.get(sessionId);
-  if (!session) {
-    try {
-      const sql = getDb();
-      const rows = await sql`
-        SELECT resumable_url, lesson_id, course_id, module_id, filename, file_size, mime_type, defer_lesson_update, created_at
-        FROM drive_upload_sessions
-        WHERE id = ${sessionId} AND created_at > NOW() - INTERVAL '2 hours'
-        LIMIT 1;
-      `;
-      if (rows.length > 0) {
-        const r5 = rows[0];
-        session = {
-          resumableUrl: r5.resumable_url,
-          lessonId: r5.lesson_id,
-          courseId: r5.course_id || "",
-          moduleId: r5.module_id || "",
-          filename: r5.filename,
-          fileSize: Number(r5.file_size),
-          mimeType: r5.mime_type || "video/mp4",
-          deferLessonUpdate: Boolean(r5.defer_lesson_update),
-          createdAt: new Date(r5.created_at).getTime()
-        };
-        activeUploadSessions.set(sessionId, session);
-      }
-    } catch {
-    }
-  }
-  return session;
-}
-async function finalizeCompletedUpload(sessionId, session, driveFileId) {
-  const sql = getDb();
-  const streamReference = `/api/videos/stream/${session.lessonId}?v=${Date.now()}`;
-  if (!session.deferLessonUpdate) {
-    let oldDriveFileId = null;
-    try {
-      const prevRows = await sql`SELECT drive_file_id FROM lessons WHERE id = ${session.lessonId} LIMIT 1;`;
-      if (prevRows.length > 0 && prevRows[0].drive_file_id && prevRows[0].drive_file_id !== driveFileId) {
-        oldDriveFileId = prevRows[0].drive_file_id;
-      }
-    } catch {
-    }
-    await sql`
-      UPDATE lessons
-      SET drive_file_id = ${driveFileId},
-          video_filename = ${session.filename},
-          video_size = ${session.fileSize},
-          video_mime = ${session.mimeType},
-          video_reference = ${streamReference},
-          video_uploaded_at = NOW()
-      WHERE id = ${session.lessonId};
-    `;
-    if (oldDriveFileId) {
-      await deleteDriveFileById(oldDriveFileId);
-    }
-  }
-  activeUploadSessions.delete(sessionId);
-  try {
-    await sql`DELETE FROM drive_upload_sessions WHERE id = ${sessionId};`;
-  } catch {
-  }
-  return {
-    status: "complete",
-    success: true,
-    lessonId: session.lessonId,
-    videoReference: streamReference,
-    streamUrl: streamReference,
-    driveFileId,
-    filename: session.filename,
-    size: session.fileSize,
-    message: "Video successfully uploaded and configured in Google Drive."
-  };
-}
-async function handleCompleteDirectUpload(body, res) {
-  const { sessionId, driveFileId } = body || {};
-  if (!sessionId || !driveFileId) {
-    res.statusCode = 400;
-    res.end(JSON.stringify({ error: "Missing sessionId or driveFileId." }));
-    return;
-  }
-  const session = await getUploadSessionById(sessionId);
-  if (!session) {
-    res.statusCode = 404;
-    res.end(JSON.stringify({ error: "Upload session not found or expired." }));
-    return;
-  }
-  const result = await finalizeCompletedUpload(sessionId, session, driveFileId);
-  res.statusCode = 200;
-  res.end(JSON.stringify(result));
-}
-async function handleUploadChunk(req, res, parsedUrl) {
-  const sessionId = parsedUrl.searchParams.get("sessionId");
-  const start = parseInt(parsedUrl.searchParams.get("start") || "0", 10);
-  const total = parseInt(parsedUrl.searchParams.get("total") || "0", 10);
-  if (!sessionId) {
-    res.statusCode = 404;
-    res.end(JSON.stringify({ error: "Upload session not found or expired. Please retry." }));
-    return;
-  }
-  const session = await getUploadSessionById(sessionId);
-  if (!session) {
-    res.statusCode = 404;
-    res.end(JSON.stringify({ error: "Upload session not found or expired. Please retry." }));
-    return;
-  }
-  const chunks = [];
-  req.on("data", (c5) => chunks.push(Buffer.from(c5)));
-  await new Promise((resolve3, reject) => {
-    req.on("end", resolve3);
-    req.on("error", reject);
-  });
-  const chunkBuffer = Buffer.concat(chunks);
-  const rangeStart = start;
-  const rangeEnd = start + chunkBuffer.length - 1;
-  const totalBytes = total || session.fileSize;
-  const driveRes = await fetch(session.resumableUrl, {
-    method: "PUT",
-    headers: {
-      "Content-Length": String(chunkBuffer.length),
-      "Content-Range": `bytes ${rangeStart}-${rangeEnd}/${totalBytes}`
-    },
-    body: chunkBuffer
-  });
-  if (driveRes.status === 308) {
-    const rangeHeader = driveRes.headers.get("range");
-    res.statusCode = 200;
-    res.end(JSON.stringify({
-      status: "in_progress",
-      range: rangeHeader,
-      bytesUploaded: rangeEnd + 1,
-      totalBytes,
-      progressPercent: Math.round((rangeEnd + 1) / totalBytes * 100)
-    }));
-    return;
-  }
-  if (driveRes.status === 200 || driveRes.status === 201) {
-    const fileData = await driveRes.json();
-    const result = await finalizeCompletedUpload(sessionId, session, fileData.id);
-    res.statusCode = 200;
-    res.end(JSON.stringify(result));
-    return;
-  }
-  const errText = await driveRes.text();
-  res.statusCode = 502;
-  res.end(JSON.stringify({
-    error: `Google Drive rejected chunk (${driveRes.status}): ${errText}`
-  }));
-}
-async function handleDeleteVideo(lessonId, res) {
-  const sql = getDb();
-  const rows = await sql`SELECT drive_file_id FROM lessons WHERE id = ${lessonId};`;
-  if (rows.length === 0) {
-    res.statusCode = 404;
-    res.end(JSON.stringify({ error: "Lesson not found" }));
-    return;
-  }
-  const driveFileId = rows[0].drive_file_id;
-  await sql`
-    UPDATE lessons
-    SET drive_file_id = NULL,
-        video_filename = NULL,
-        video_size = NULL,
-        video_mime = NULL,
-        video_reference = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
-    WHERE id = ${lessonId};
-  `;
-  if (driveFileId) {
-    try {
-      const { accessToken } = await getValidDriveAccessToken();
-      await fetch(`${GOOGLE_DRIVE_API}/files/${driveFileId}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${accessToken}` }
-      });
-    } catch (e5) {
-      console.warn("Could not delete file from Google Drive:", e5);
-    }
-  }
-  res.statusCode = 200;
-  res.end(JSON.stringify({ success: true, message: "Video reference removed successfully." }));
-}
-async function handleVideoStream(req, res, lessonId, getAuthenticatedUser2) {
-  const sql = getDb();
-  const rows = await sql`
-    SELECT id, course_id, title, is_preview, video_reference, drive_file_id, video_mime, video_size
-    FROM lessons
-    WHERE id = ${lessonId};
-  `;
-  if (rows.length === 0) {
-    res.statusCode = 404;
-    res.setHeader("Content-Type", "application/json");
-    res.end(JSON.stringify({ error: "Lesson video not found." }));
-    return;
-  }
-  const lesson = rows[0];
-  if (!lesson.is_preview) {
-    const session = await getAuthenticatedUser2(req);
-    if (!session) {
-      res.statusCode = 401;
-      res.setHeader("Content-Type", "application/json");
-      res.end(JSON.stringify({ error: "Authentication required to watch this masterclass video." }));
-      return;
-    }
-    if (session.role !== "ADMIN") {
-      const enrollments = await sql`
-        SELECT id FROM enrollments
-        WHERE user_id = ${session.userId} AND course_id = ${lesson.course_id} AND status = 'ACTIVE';
-      `;
-      if (enrollments.length === 0) {
-        res.statusCode = 403;
-        res.setHeader("Content-Type", "application/json");
-        res.end(JSON.stringify({ error: "You are not enrolled in this masterclass." }));
-        return;
-      }
-    }
-  }
-  if (!lesson.drive_file_id) {
-    const fallbackUrl = lesson.video_reference || "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
-    res.statusCode = 302;
-    res.setHeader("Location", fallbackUrl);
-    res.end();
-    return;
-  }
-  const { accessToken } = await getValidDriveAccessToken();
-  const driveFileUrl = `${GOOGLE_DRIVE_API}/files/${lesson.drive_file_id}?alt=media`;
-  const driveHeaders = {
-    Authorization: `Bearer ${accessToken}`
-  };
-  const clientRange = req.headers.range;
-  if (clientRange) {
-    driveHeaders["Range"] = clientRange;
-  }
-  const driveReq = https3.request(driveFileUrl, {
-    method: "GET",
-    headers: driveHeaders
-  }, (driveRes) => {
-    const status = driveRes.statusCode || 200;
-    if (status >= 400) {
-      let errBody = "";
-      driveRes.on("data", (c5) => {
-        errBody += c5;
-      });
-      driveRes.on("end", () => {
-        console.error("Google Drive stream rejected:", status, errBody.slice(0, 300));
-        if (!res.headersSent) {
-          res.statusCode = 502;
-          res.setHeader("Content-Type", "application/json");
-          res.end(JSON.stringify({ error: "Video stream temporarily unavailable from Google Drive." }));
-        }
-      });
-      return;
-    }
-    res.statusCode = status;
-    res.setHeader("Content-Type", driveRes.headers["content-type"] || lesson.video_mime || "video/mp4");
-    res.setHeader("Accept-Ranges", "bytes");
-    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
-    if (driveRes.headers["content-range"]) {
-      res.setHeader("Content-Range", driveRes.headers["content-range"]);
-    }
-    if (driveRes.headers["content-length"]) {
-      res.setHeader("Content-Length", driveRes.headers["content-length"]);
-    }
-    driveRes.pipe(res);
-  });
-  driveReq.on("error", (err) => {
-    console.error("Error streaming video from Google Drive:", err);
-    if (!res.headersSent) {
-      res.statusCode = 502;
-      res.setHeader("Content-Type", "application/json");
-      res.end(JSON.stringify({ error: "Failed to stream video from storage server." }));
-    }
-  });
-  driveReq.end();
-}
-
-// server/youtubeStorage.ts
-import crypto13 from "crypto";
-var GOOGLE_AUTH_URL3 = "https://accounts.google.com/o/oauth2/v2/auth";
-var GOOGLE_TOKEN_URL3 = "https://oauth2.googleapis.com/token";
 var YOUTUBE_API_BASE = "https://www.googleapis.com/youtube/v3";
 var YOUTUBE_UPLOAD_API = "https://www.googleapis.com/upload/youtube/v3/videos";
 var YOUTUBE_SCOPES = [
@@ -61294,7 +60548,7 @@ async function getValidYouTubeAccessToken() {
     refresh_token: record.refresh_token,
     grant_type: "refresh_token"
   });
-  const res = await fetch(GOOGLE_TOKEN_URL3, {
+  const res = await fetch(GOOGLE_TOKEN_URL2, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: params.toString()
@@ -61338,12 +60592,12 @@ async function handleYouTubeAuth(req, res, adminUser) {
     return;
   }
   const redirectUri = getYouTubeOAuthRedirectUri(req);
-  const nonce = crypto13.randomBytes(24).toString("hex");
+  const nonce = crypto12.randomBytes(24).toString("hex");
   const payload = JSON.stringify({ nonce, adminId: adminUser.userId, timestamp: Date.now() });
   const b64 = Buffer.from(payload).toString("base64url");
-  const sig = crypto13.createHmac("sha256", clientSecret).update(b64).digest("base64url");
+  const sig = crypto12.createHmac("sha256", clientSecret).update(b64).digest("base64url");
   const state2 = `${b64}.${sig}`;
-  const authUrl = new URL(GOOGLE_AUTH_URL3);
+  const authUrl = new URL(GOOGLE_AUTH_URL2);
   authUrl.searchParams.set("client_id", clientId);
   authUrl.searchParams.set("redirect_uri", redirectUri);
   authUrl.searchParams.set("response_type", "code");
@@ -61391,7 +60645,7 @@ async function handleYouTubeCallback(rawUrl, req, res) {
     return;
   }
   const [b64Payload, sig] = parts;
-  const expectedSig = crypto13.createHmac("sha256", clientSecret).update(b64Payload).digest("base64url");
+  const expectedSig = crypto12.createHmac("sha256", clientSecret).update(b64Payload).digest("base64url");
   if (sig !== expectedSig) {
     res.statusCode = 302;
     res.setHeader("Location", "/admin/settings?youtube_error=youtube_state_tampered");
@@ -61423,7 +60677,7 @@ async function handleYouTubeCallback(rawUrl, req, res) {
       redirect_uri: redirectUri,
       grant_type: "authorization_code"
     });
-    const tokenRes = await fetch(GOOGLE_TOKEN_URL3, {
+    const tokenRes = await fetch(GOOGLE_TOKEN_URL2, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: body.toString()
@@ -61799,7 +61053,7 @@ function getS3() {
   if (!endpoint || !accessKeyId || !secretAccessKey) {
     throw new Error("Neon Object Storage credentials not fully configured");
   }
-  const agent = new https4.Agent({
+  const agent = new https3.Agent({
     lookup: (hostname, options, callback) => {
       const cb = typeof options === "function" ? options : callback;
       const opts = typeof options === "object" ? options : {};
@@ -62172,40 +61426,6 @@ async function handleNeonApi(req, res, next) {
       await handleAdminDeleteCourse(courseId, req, res);
       return;
     }
-    if (pathname === "/api/admin/storage/google-drive/auth" && req.method === "GET") {
-      const adminSession = await getAuthenticatedUser(req);
-      if (!adminSession || adminSession.role !== "ADMIN") {
-        res.statusCode = 403;
-        res.end(JSON.stringify({ error: "Admin authentication required." }));
-        return;
-      }
-      await handleDriveAuth(req, res, adminSession);
-      return;
-    }
-    if (pathname === "/api/admin/storage/google-drive/callback" && req.method === "GET") {
-      await handleDriveCallback(rawUrl, req, res);
-      return;
-    }
-    if (pathname === "/api/admin/storage/google-drive/status" && req.method === "GET") {
-      const adminSession = await getAuthenticatedUser(req);
-      if (!adminSession || adminSession.role !== "ADMIN") {
-        res.statusCode = 403;
-        res.end(JSON.stringify({ error: "Admin authentication required." }));
-        return;
-      }
-      await handleDriveStatus(req, res);
-      return;
-    }
-    if (pathname === "/api/admin/storage/google-drive/disconnect" && req.method === "POST") {
-      const adminSession = await getAuthenticatedUser(req);
-      if (!adminSession || adminSession.role !== "ADMIN") {
-        res.statusCode = 403;
-        res.end(JSON.stringify({ error: "Admin authentication required." }));
-        return;
-      }
-      await handleDriveDisconnect(req, res);
-      return;
-    }
     if (pathname === "/api/admin/storage/youtube/auth" && req.method === "GET") {
       const adminSession = await getAuthenticatedUser(req);
       if (!adminSession || adminSession.role !== "ADMIN") {
@@ -62270,55 +61490,6 @@ async function handleNeonApi(req, res, next) {
       await handleYouTubeVideoStatus(rawUrl, req, res);
       return;
     }
-    if (pathname === "/api/admin/videos/initiate-upload" && req.method === "POST") {
-      const adminSession = await getAuthenticatedUser(req);
-      if (!adminSession || adminSession.role !== "ADMIN") {
-        res.statusCode = 403;
-        res.end(JSON.stringify({ error: "Admin authentication required." }));
-        return;
-      }
-      const body = await readJsonBody(req);
-      const reqOrigin = typeof req.headers.origin === "string" ? req.headers.origin : void 0;
-      await handleInitiateUpload(body, res, reqOrigin);
-      return;
-    }
-    if (pathname === "/api/admin/videos/complete-upload" && req.method === "POST") {
-      const adminSession = await getAuthenticatedUser(req);
-      if (!adminSession || adminSession.role !== "ADMIN") {
-        res.statusCode = 403;
-        res.end(JSON.stringify({ error: "Admin authentication required." }));
-        return;
-      }
-      const body = await readJsonBody(req);
-      await handleCompleteDirectUpload(body, res);
-      return;
-    }
-    if (pathname === "/api/admin/videos/upload-chunk" && req.method === "POST") {
-      const adminSession = await getAuthenticatedUser(req);
-      if (!adminSession || adminSession.role !== "ADMIN") {
-        res.statusCode = 403;
-        res.end(JSON.stringify({ error: "Admin authentication required." }));
-        return;
-      }
-      await handleUploadChunk(req, res, parsedUrl);
-      return;
-    }
-    if (pathname.startsWith("/api/admin/videos/") && req.method === "DELETE") {
-      const adminSession = await getAuthenticatedUser(req);
-      if (!adminSession || adminSession.role !== "ADMIN") {
-        res.statusCode = 403;
-        res.end(JSON.stringify({ error: "Admin authentication required." }));
-        return;
-      }
-      const lessonId = pathname.replace("/api/admin/videos/", "");
-      await handleDeleteVideo(lessonId, res);
-      return;
-    }
-    if (pathname.startsWith("/api/videos/stream/") && req.method === "GET") {
-      const lessonId = pathname.replace("/api/videos/stream/", "");
-      await handleVideoStream(req, res, lessonId, getAuthenticatedUser);
-      return;
-    }
     res.statusCode = 404;
     res.end(JSON.stringify({ error: "Endpoint not found" }));
   } catch (err) {
@@ -62360,7 +61531,7 @@ async function handleSignUp(req, res) {
     }
     return;
   }
-  const userId = `usr_${Date.now()}_${crypto14.randomBytes(4).toString("hex")}`;
+  const userId = `usr_${Date.now()}_${crypto13.randomBytes(4).toString("hex")}`;
   const passwordHash = hashPassword(password);
   const role = "USER";
   await sql`
@@ -62372,7 +61543,7 @@ async function handleSignUp(req, res) {
     VALUES (${userId}, 'Enthusiastic baker learning with Strem.')
     ON CONFLICT (user_id) DO NOTHING;
   `;
-  const sessionToken = crypto14.randomBytes(32).toString("hex");
+  const sessionToken = crypto13.randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1e3);
   await sql`
     INSERT INTO sessions (id, user_id, role, expires_at)
@@ -62449,7 +61620,7 @@ async function handleSignIn(req, res) {
     return;
   }
   loginRateLimitMap.delete(cleanEmail);
-  const sessionToken = crypto14.randomBytes(32).toString("hex");
+  const sessionToken = crypto13.randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1e3);
   await sql`
     INSERT INTO sessions (id, user_id, role, expires_at)
@@ -62556,7 +61727,7 @@ async function ensurePasswordResetOtpTable() {
   `;
 }
 function hashOtpCode(email, otp) {
-  return crypto14.createHash("sha256").update(`${otp.trim()}:${email.trim().toLowerCase()}`).digest("hex");
+  return crypto13.createHash("sha256").update(`${otp.trim()}:${email.trim().toLowerCase()}`).digest("hex");
 }
 async function handleForgotPasswordSendOtp(req, res) {
   const data = await readJsonBody(req);
@@ -62586,9 +61757,9 @@ async function handleForgotPasswordSendOtp(req, res) {
   }
   await ensurePasswordResetOtpTable();
   await sql`DELETE FROM password_reset_otps WHERE LOWER(email) = LOWER(${cleanEmail});`;
-  const otpCode = String(crypto14.randomInt(1e5, 1e6));
+  const otpCode = String(crypto13.randomInt(1e5, 1e6));
   const otpHash = hashOtpCode(cleanEmail, otpCode);
-  const otpId = `otp_${Date.now()}_${crypto14.randomBytes(4).toString("hex")}`;
+  const otpId = `otp_${Date.now()}_${crypto13.randomBytes(4).toString("hex")}`;
   const expiresAt = new Date(Date.now() + 10 * 60 * 1e3).toISOString();
   await sql`
     INSERT INTO password_reset_otps (id, email, otp_hash, attempts, verified, expires_at)
@@ -62825,7 +61996,7 @@ async function handleCreateWhatsAppOrder(req, res) {
     const year2 = (/* @__PURE__ */ new Date()).getFullYear();
     const randPart = Math.floor(1e4 + Math.random() * 9e4);
     orderNumber = `ORD-${year2}-${randPart}`;
-    orderId = `ord_${Date.now()}_${crypto14.randomBytes(3).toString("hex")}`;
+    orderId = `ord_${Date.now()}_${crypto13.randomBytes(3).toString("hex")}`;
     await sql`
       INSERT INTO orders (id, order_number, user_id, order_type, status, total_amount, amount, course_id, course_title, payment_method)
       VALUES (${orderId}, ${orderNumber}, ${session.userId}, 'COURSE', 'PENDING', ${actualAmount}, ${actualAmount}, ${course.id}, ${course.title}, 'WHATSAPP_MANUAL');
@@ -62940,7 +62111,7 @@ async function handleProcessRazorpayCoursePayment(req, res) {
   }
   const rzpSecret = (process.env.RAZORPAY_KEY_SECRET || "").trim();
   if (rzpSecret && razorpayOrderId && razorpaySignature && razorpayPaymentId) {
-    const expectedSig = crypto14.createHmac("sha256", rzpSecret).update(`${razorpayOrderId}|${razorpayPaymentId}`).digest("hex");
+    const expectedSig = crypto13.createHmac("sha256", rzpSecret).update(`${razorpayOrderId}|${razorpayPaymentId}`).digest("hex");
     if (expectedSig !== razorpaySignature) {
       res.statusCode = 400;
       res.end(JSON.stringify({ error: "Razorpay payment signature verification failed." }));
@@ -62963,7 +62134,7 @@ async function handleProcessRazorpayCoursePayment(req, res) {
   const year2 = (/* @__PURE__ */ new Date()).getFullYear();
   const randPart = Math.floor(1e4 + Math.random() * 9e4);
   const orderNumber = `ORD-${year2}-${randPart}`;
-  const orderId = `ord_${Date.now()}_${crypto14.randomBytes(3).toString("hex")}`;
+  const orderId = `ord_${Date.now()}_${crypto13.randomBytes(3).toString("hex")}`;
   await sql`
     INSERT INTO orders (
       id, order_number, user_id, order_type, status,
@@ -62979,7 +62150,7 @@ async function handleProcessRazorpayCoursePayment(req, res) {
     INSERT INTO order_items (id, order_id, course_id, course_name_snapshot, price_at_purchase)
     VALUES (${`item_${orderId}`}, ${orderId}, ${course.id}, ${course.title}, ${actualAmount});
   `;
-  const payId = `pay_${Date.now()}_${crypto14.randomBytes(3).toString("hex")}`;
+  const payId = `pay_${Date.now()}_${crypto13.randomBytes(3).toString("hex")}`;
   await sql`
     INSERT INTO payments (id, order_id, payment_method, status, amount, confirmed_by, confirmed_at, created_at, updated_at)
     VALUES (${payId}, ${orderId}, 'RAZORPAY', 'CONFIRMED', ${actualAmount}, ${session.userId}, NOW(), NOW(), NOW());
@@ -64081,17 +63252,6 @@ async function handleAdminSaveCourse(targetCourseId, req, res) {
       updated_at = NOW()
     WHERE id = ${courseId};
   `;
-  const activeDriveIds = /* @__PURE__ */ new Set();
-  for (const mod of incomingModules) {
-    for (const les of Array.isArray(mod.lessons) ? mod.lessons : []) {
-      const id = les.driveFileId || les.drive_file_id;
-      if (id) activeDriveIds.add(id);
-    }
-  }
-  const uniqueDriveDeletes = Array.from(new Set(driveIdsToDelete)).filter((id) => !activeDriveIds.has(id));
-  for (const oldDriveId of uniqueDriveDeletes) {
-    await deleteDriveFileById(oldDriveId);
-  }
   res.statusCode = 200;
   res.end(JSON.stringify({
     success: true,
