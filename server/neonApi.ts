@@ -32,16 +32,26 @@ import {
   handleVideoStream,
   deleteDriveFileById
 } from './googleDriveStorage.ts';
+import {
+  ensureYouTubeSchema,
+  handleYouTubeAuth,
+  handleYouTubeCallback,
+  handleYouTubeStatus,
+  handleYouTubeDisconnect,
+  handleYouTubeCreateUploadSession,
+  handleYouTubeCompleteUpload,
+  handleYouTubeVideoStatus
+} from './youtubeStorage.ts';
 
 const S3_HOST_IPS: Record<string, string> = {
-  'br-soft-queen-bdn8ofgg.storage.c-8.us-east-2.aws.neon.tech': '18.119.63.132',
-  'storage.c-8.us-east-2.aws.neon.tech': '18.119.63.132'
+  'br-nameless-shadow-be385s8t.storage.c-9.us-east-2.aws.neon.tech': '3.139.184.240',
+  'storage.c-9.us-east-2.aws.neon.tech': '3.139.184.240'
 };
 
 function getS3() {
-  const endpoint = process.env.AWS_ENDPOINT_URL_S3 || 'https://br-soft-queen-bdn8ofgg.storage.c-8.us-east-2.aws.neon.tech';
-  const accessKeyId = process.env.AWS_ACCESS_KEY_ID || 'nak_live_a59babbf885c4501aa6025aebda5d7a9';
-  const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY || 'nsk_live_d9ce3a6253dff1837ff53dc7da62655f13111a7207df4336ad5b2aebad647072';
+  const endpoint = process.env.AWS_ENDPOINT_URL_S3;
+  const accessKeyId = process.env.AWS_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
   const region = process.env.AWS_REGION || 'us-east-2';
 
   if (!endpoint || !accessKeyId || !secretAccessKey) {
@@ -106,7 +116,7 @@ function extractSessionToken(req: IncomingMessage): string | null {
     if (queryToken && queryToken.trim().length > 0) {
       return queryToken.trim();
     }
-  } catch {}
+  } catch { }
   return null;
 }
 
@@ -172,11 +182,11 @@ function readJsonBody(req: IncomingMessage): Promise<any> {
 export async function handleNeonApi(req: IncomingMessage, res: ServerResponse, next?: () => void) {
   const rawUrl = req.url || '';
   const parsedUrl = new URL(rawUrl, 'http://localhost');
-  
+
   // Extract path from ?path= query (set by Vercel rewrite /api/(.*) -> /api?path=$1), or matched path header, or parsed pathname
   const queryPath = parsedUrl.searchParams.get('path');
   const matchedPath = (req.headers['x-matched-path'] as string) || (req.headers['x-invoke-path'] as string);
-  
+
   let pathname = parsedUrl.pathname;
   if (queryPath) {
     pathname = queryPath.startsWith('/') ? `/api${queryPath}` : `/api/${queryPath}`;
@@ -517,6 +527,80 @@ export async function handleNeonApi(req: IncomingMessage, res: ServerResponse, n
         return;
       }
       await handleDriveDisconnect(req, res);
+      return;
+    }
+
+    // -------------------------------------------------------------
+    // 4b. YOUTUBE DIRECT UPLOAD & PLAYBACK ENDPOINTS
+    // -------------------------------------------------------------
+    if (pathname === '/api/admin/storage/youtube/auth' && req.method === 'GET') {
+      const adminSession = await getAuthenticatedUser(req);
+      if (!adminSession || adminSession.role !== 'ADMIN') {
+        res.statusCode = 403;
+        res.end(JSON.stringify({ error: 'Admin authentication required.' }));
+        return;
+      }
+      await handleYouTubeAuth(req, res, adminSession);
+      return;
+    }
+
+    if (pathname === '/api/admin/storage/youtube/callback' && req.method === 'GET') {
+      await handleYouTubeCallback(rawUrl, req, res);
+      return;
+    }
+
+    if (pathname === '/api/admin/storage/youtube/status' && req.method === 'GET') {
+      const adminSession = await getAuthenticatedUser(req);
+      if (!adminSession || adminSession.role !== 'ADMIN') {
+        res.statusCode = 403;
+        res.end(JSON.stringify({ error: 'Admin authentication required.' }));
+        return;
+      }
+      await handleYouTubeStatus(req, res);
+      return;
+    }
+
+    if (pathname === '/api/admin/storage/youtube/disconnect' && req.method === 'POST') {
+      const adminSession = await getAuthenticatedUser(req);
+      if (!adminSession || adminSession.role !== 'ADMIN') {
+        res.statusCode = 403;
+        res.end(JSON.stringify({ error: 'Admin authentication required.' }));
+        return;
+      }
+      await handleYouTubeDisconnect(req, res);
+      return;
+    }
+
+    if (pathname === '/api/admin/storage/youtube/create-upload-session' && req.method === 'POST') {
+      const adminSession = await getAuthenticatedUser(req);
+      if (!adminSession || adminSession.role !== 'ADMIN') {
+        res.statusCode = 403;
+        res.end(JSON.stringify({ error: 'Admin authentication required.' }));
+        return;
+      }
+      await handleYouTubeCreateUploadSession(req, res);
+      return;
+    }
+
+    if (pathname === '/api/admin/storage/youtube/complete-upload' && req.method === 'POST') {
+      const adminSession = await getAuthenticatedUser(req);
+      if (!adminSession || adminSession.role !== 'ADMIN') {
+        res.statusCode = 403;
+        res.end(JSON.stringify({ error: 'Admin authentication required.' }));
+        return;
+      }
+      await handleYouTubeCompleteUpload(req, res);
+      return;
+    }
+
+    if (pathname === '/api/admin/storage/youtube/video-status' && req.method === 'GET') {
+      const adminSession = await getAuthenticatedUser(req);
+      if (!adminSession || adminSession.role !== 'ADMIN') {
+        res.statusCode = 403;
+        res.end(JSON.stringify({ error: 'Admin authentication required.' }));
+        return;
+      }
+      await handleYouTubeVideoStatus(rawUrl, req, res);
       return;
     }
 
@@ -1532,7 +1616,7 @@ async function handleUserCourses(req: IncomingMessage, res: ServerResponse) {
       try {
         const parsed = JSON.parse(e.completed_lessons);
         if (Array.isArray(parsed)) storedLessons = parsed;
-      } catch {}
+      } catch { }
     }
 
     const uniqueCompleted = Array.from(new Set([...fromProgressTable, ...storedLessons]));
@@ -1602,8 +1686,10 @@ async function handleCourseClassroom(courseId: string, req: IncomingMessage, res
     ORDER BY order_num ASC;
   `;
 
+  await ensureYouTubeSchema();
   const lessons = await sql`
-    SELECT id, module_id, title, description, video_reference, duration, is_preview, status, order_num
+    SELECT id, module_id, title, description, video_reference, duration, is_preview, status, order_num,
+           video_provider, youtube_video_id, youtube_privacy_status, youtube_processing_status, video_status
     FROM lessons
     WHERE course_id = ${course.id}
     ORDER BY order_num ASC;
@@ -1620,7 +1706,12 @@ async function handleCourseClassroom(courseId: string, req: IncomingMessage, res
         order: l.order_num,
         videoReference: l.video_reference || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
         video_reference: l.video_reference || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-        isPreview: l.is_preview
+        isPreview: l.is_preview,
+        videoProvider: l.video_provider || (l.youtube_video_id ? 'youtube' : 'google_drive'),
+        youtubeVideoId: l.youtube_video_id || undefined,
+        youtubePrivacyStatus: l.youtube_privacy_status || undefined,
+        youtubeProcessingStatus: l.youtube_processing_status || undefined,
+        videoStatus: l.video_status || undefined
       }))
   }));
 
@@ -1816,8 +1907,11 @@ async function handleGetCourseDetail(idOrSlug: string, res: ServerResponse) {
     SELECT id, title, description, order_num FROM modules
     WHERE course_id = ${course.id} ORDER BY order_num ASC;
   `;
+  await ensureYouTubeSchema();
   const lessons = await sql`
-    SELECT id, module_id, title, description, video_reference, duration, is_preview, status, order_num, drive_file_id, video_filename, video_size
+    SELECT id, module_id, title, description, video_reference, duration, is_preview, status, order_num,
+           drive_file_id, video_filename, video_size,
+           video_provider, youtube_video_id, youtube_privacy_status, youtube_processing_status, video_status
     FROM lessons WHERE course_id = ${course.id} ORDER BY order_num ASC;
   `;
 
@@ -1833,7 +1927,12 @@ async function handleGetCourseDetail(idOrSlug: string, res: ServerResponse) {
         isPreview: l.is_preview,
         driveFileId: l.drive_file_id,
         videoFilename: l.video_filename,
-        videoSize: l.video_size ? Number(l.video_size) : undefined
+        videoSize: l.video_size ? Number(l.video_size) : undefined,
+        videoProvider: l.video_provider || (l.youtube_video_id ? 'youtube' : 'google_drive'),
+        youtubeVideoId: l.youtube_video_id || undefined,
+        youtubePrivacyStatus: l.youtube_privacy_status || undefined,
+        youtubeProcessingStatus: l.youtube_processing_status || undefined,
+        videoStatus: l.video_status || undefined
       }))
   }));
 
@@ -2243,7 +2342,8 @@ async function handleAdminListCourses(req: IncomingMessage, res: ServerResponse)
     `,
     sql`
       SELECT id, module_id, course_id, title, description, video_reference, duration, is_preview,
-             status, order_num, drive_file_id, video_filename, video_size
+             status, order_num, drive_file_id, video_filename, video_size,
+             video_provider, youtube_video_id, youtube_privacy_status, youtube_processing_status, video_status
       FROM lessons
       ORDER BY order_num ASC;
     `
@@ -2263,7 +2363,12 @@ async function handleAdminListCourses(req: IncomingMessage, res: ServerResponse)
       order: Number(l.order_num || 1),
       driveFileId: l.drive_file_id || undefined,
       videoFilename: l.video_filename || undefined,
-      videoSize: l.video_size ? Number(l.video_size) : undefined
+      videoSize: l.video_size ? Number(l.video_size) : undefined,
+      videoProvider: l.video_provider || (l.youtube_video_id ? 'youtube' : 'google_drive'),
+      youtubeVideoId: l.youtube_video_id || undefined,
+      youtubePrivacyStatus: l.youtube_privacy_status || undefined,
+      youtubeProcessingStatus: l.youtube_processing_status || undefined,
+      videoStatus: l.video_status || undefined
     };
     const arr = lessonsByMod.get(l.module_id) || [];
     arr.push(formatted);
@@ -2526,7 +2631,7 @@ async function handleAdminSaveCourse(targetCourseId: string | null, req: Incomin
     for (const r of existingLesRows) {
       if (r.drive_file_id) existingLessonDriveMap.set(r.id, r.drive_file_id);
     }
-  } catch {}
+  } catch { }
   const driveIdsToDelete: string[] = Array.isArray(data.driveIdsToDelete)
     ? data.driveIdsToDelete.filter((id: any) => typeof id === 'string' && id.trim() !== '')
     : [];
@@ -2565,11 +2670,21 @@ async function handleAdminSaveCourse(targetCourseId: string | null, req: Incomin
       const lesDriveFileId = les.driveFileId || les.drive_file_id || null;
       const lesVideoFilename = les.videoFilename || les.video_filename || null;
       const lesVideoSize = les.videoSize || les.video_size ? Number(les.videoSize || les.video_size) : null;
+      const lesYoutubeId = les.youtubeVideoId || les.youtube_video_id || null;
+      const isYoutubeRef =
+        (typeof lesVideo === 'string' && lesVideo.includes('youtube.com/embed/')) ||
+        les.videoProvider === 'youtube' ||
+        Boolean(lesYoutubeId);
 
       const isStreamRef = typeof lesVideo === 'string' && lesVideo.startsWith('/api/videos/stream/');
       const effectiveDriveId = isStreamRef ? lesDriveFileId : null;
-      const effectiveFilename = isStreamRef ? lesVideoFilename : null;
-      const effectiveSize = isStreamRef ? lesVideoSize : null;
+      const effectiveProvider = isYoutubeRef ? 'youtube' : isStreamRef ? 'google_drive' : (les.videoProvider || 'google_drive');
+      const effectiveYoutubeId = isYoutubeRef ? lesYoutubeId : null;
+      const effectiveYoutubePrivacy = isYoutubeRef ? (les.youtubePrivacyStatus || les.youtube_privacy_status || 'unlisted') : null;
+      const effectiveYoutubeProcessing = isYoutubeRef ? (les.youtubeProcessingStatus || les.youtube_processing_status || 'processing') : null;
+      const effectiveVideoStatus = isYoutubeRef ? (les.videoStatus || les.video_status || 'processing') : (isStreamRef ? 'ready' : null);
+      const effectiveFilename = (isStreamRef || isYoutubeRef) ? lesVideoFilename : null;
+      const effectiveSize = (isStreamRef || isYoutubeRef) ? lesVideoSize : null;
 
       const prevDriveId = existingLessonDriveMap.get(lesId);
       if (prevDriveId) {
@@ -2581,8 +2696,17 @@ async function handleAdminSaveCourse(targetCourseId: string | null, req: Incomin
       }
 
       await sql`
-        INSERT INTO lessons (id, module_id, course_id, title, description, video_reference, duration, is_preview, status, order_num, drive_file_id, video_filename, video_size)
-        VALUES (${lesId}, ${modId}, ${courseId}, ${lesTitle}, ${lesDesc}, ${lesVideo}, ${lesDuration}, ${lesIsPreview}, 'published', ${lesOrder}, ${effectiveDriveId}, ${effectiveFilename}, ${effectiveSize})
+        INSERT INTO lessons (
+          id, module_id, course_id, title, description, video_reference, duration, is_preview, status, order_num,
+          drive_file_id, video_filename, video_size,
+          video_provider, youtube_video_id, youtube_privacy_status, youtube_processing_status, video_status, uploaded_at, updated_at
+        )
+        VALUES (
+          ${lesId}, ${modId}, ${courseId}, ${lesTitle}, ${lesDesc}, ${lesVideo}, ${lesDuration}, ${lesIsPreview}, 'published', ${lesOrder},
+          ${effectiveDriveId}, ${effectiveFilename}, ${effectiveSize},
+          ${effectiveProvider}, ${effectiveYoutubeId}, ${effectiveYoutubePrivacy}, ${effectiveYoutubeProcessing}, ${effectiveVideoStatus},
+          ${isYoutubeRef ? new Date().toISOString() : null}, NOW()
+        )
         ON CONFLICT (id) DO UPDATE SET
           title = EXCLUDED.title,
           description = EXCLUDED.description,
@@ -2590,16 +2714,22 @@ async function handleAdminSaveCourse(targetCourseId: string | null, req: Incomin
           duration = EXCLUDED.duration,
           is_preview = EXCLUDED.is_preview,
           order_num = EXCLUDED.order_num,
+          video_provider = EXCLUDED.video_provider,
+          youtube_video_id = EXCLUDED.youtube_video_id,
+          youtube_privacy_status = EXCLUDED.youtube_privacy_status,
+          youtube_processing_status = EXCLUDED.youtube_processing_status,
+          video_status = EXCLUDED.video_status,
+          updated_at = NOW(),
           drive_file_id = CASE
             WHEN EXCLUDED.video_reference LIKE '/api/videos/stream/%' THEN COALESCE(EXCLUDED.drive_file_id, lessons.drive_file_id)
             ELSE NULL
           END,
           video_filename = CASE
-            WHEN EXCLUDED.video_reference LIKE '/api/videos/stream/%' THEN COALESCE(EXCLUDED.video_filename, lessons.video_filename)
+            WHEN EXCLUDED.video_reference LIKE '/api/videos/stream/%' OR EXCLUDED.video_provider = 'youtube' THEN COALESCE(EXCLUDED.video_filename, lessons.video_filename)
             ELSE NULL
           END,
           video_size = CASE
-            WHEN EXCLUDED.video_reference LIKE '/api/videos/stream/%' THEN COALESCE(EXCLUDED.video_size, lessons.video_size)
+            WHEN EXCLUDED.video_reference LIKE '/api/videos/stream/%' OR EXCLUDED.video_provider = 'youtube' THEN COALESCE(EXCLUDED.video_size, lessons.video_size)
             ELSE NULL
           END;
       `;

@@ -1,13 +1,31 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { UploadCloud, CheckCircle2, AlertCircle, RefreshCw, Trash2, Film, X, Check } from 'lucide-react';
+import { UploadCloud, CheckCircle2, AlertCircle, RefreshCw, Trash2, Film, X, Check, Loader2 } from 'lucide-react';
 import { extractVideoDuration, extractVideoDurationFromUrl } from '../../utils/videoDuration';
+import {
+  startYouTubeDirectUpload,
+  pollYouTubeVideoStatus,
+  YouTubeUploadState
+} from '../../utils/youtubeDirectUpload';
+
+export interface YouTubeLessonMeta {
+  videoProvider: 'youtube';
+  youtubeVideoId: string;
+  youtubePrivacyStatus: string;
+  youtubeProcessingStatus: string;
+  videoStatus: 'processing' | 'ready' | 'failed';
+}
 
 interface LessonVideoUploadButtonProps {
   lessonId: string;
   lessonTitle: string;
+  courseTitle?: string;
   currentVideoReference?: string;
   currentDuration?: string;
   driveFileId?: string;
+  videoProvider?: 'google_drive' | 'youtube';
+  youtubeVideoId?: string;
+  youtubeProcessingStatus?: string;
+  videoStatus?: string;
   videoFilename?: string;
   videoSize?: number;
   courseId?: string;
@@ -18,7 +36,8 @@ interface LessonVideoUploadButtonProps {
     filename: string,
     sizeBytes: number,
     durationFormatted?: string,
-    durationSeconds?: number
+    durationSeconds?: number,
+    youtubeMeta?: YouTubeLessonMeta
   ) => void;
   onVideoRemoved: () => void;
   onDurationDetected?: (formattedDuration: string, durationSeconds: number) => void;
@@ -28,9 +47,14 @@ interface LessonVideoUploadButtonProps {
 export const LessonVideoUploadButton: React.FC<LessonVideoUploadButtonProps> = ({
   lessonId,
   lessonTitle,
+  courseTitle,
   currentVideoReference,
   currentDuration,
   driveFileId,
+  videoProvider,
+  youtubeVideoId,
+  youtubeProcessingStatus,
+  videoStatus,
   videoFilename,
   videoSize,
   courseId,
@@ -41,8 +65,13 @@ export const LessonVideoUploadButton: React.FC<LessonVideoUploadButtonProps> = (
   disabled
 }) => {
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [selectedProvider, setSelectedProvider] = useState<'youtube' | 'google_drive'>(
+    videoProvider === 'google_drive' && !youtubeVideoId ? 'google_drive' : 'youtube'
+  );
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [uploadStatus, setUploadStatus] = useState<'idle' | 'uploading' | 'success' | 'error'>('idle');
+  const [uploadStatus, setUploadStatus] = useState<'idle' | 'select' | 'uploading' | 'processing' | 'success' | 'error'>('idle');
+  const [ytStateLabel, setYtStateLabel] = useState<YouTubeUploadState>('Preparing upload');
+  const [ytUploadedVideoId, setYtUploadedVideoId] = useState<string>(youtubeVideoId || '');
   const [progressPercent, setProgressPercent] = useState<number>(0);
   const [uploadedBytes, setUploadedBytes] = useState<number>(0);
   const [currentChunk, setCurrentChunk] = useState<number>(0);
@@ -53,9 +82,11 @@ export const LessonVideoUploadButton: React.FC<LessonVideoUploadButtonProps> = (
   const abortControllerRef = useRef<AbortController | null>(null);
   const durationPromiseRef = useRef<Promise<{ formatted: string; seconds: number } | null> | null>(null);
   const probedUrlRef = useRef<string>('');
+  const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Consider video attached ONLY if a genuine Drive ID exists or genuine stream URL
-  const isRealUploadedVideo = (videoRef?: string, driveId?: string): boolean => {
+  // Consider video attached ONLY if a genuine YouTube ID, Drive ID, or genuine stream URL exists
+  const isRealUploadedVideo = (videoRef?: string, driveId?: string, ytId?: string): boolean => {
+    if (ytId && ytId.trim().length > 0) return true;
     if (driveId && driveId.trim().length > 0) return true;
     if (!videoRef || !videoRef.trim()) return false;
     const clean = videoRef.trim();
@@ -70,10 +101,22 @@ export const LessonVideoUploadButton: React.FC<LessonVideoUploadButtonProps> = (
     ) {
       return false;
     }
-    return clean.startsWith('/api/videos/stream/') || clean.includes('drive.google.com');
+    return (
+      clean.startsWith('/api/videos/stream/') ||
+      clean.includes('drive.google.com') ||
+      clean.includes('youtube.com/embed/')
+    );
   };
 
-  const hasExistingVideo = isRealUploadedVideo(currentVideoReference, driveFileId);
+  const hasExistingVideo = isRealUploadedVideo(currentVideoReference, driveFileId, youtubeVideoId);
+  const isYouTubeLesson = Boolean(youtubeVideoId || videoProvider === 'youtube' || currentVideoReference?.includes('youtube.com/embed/'));
+  const isStillProcessing = isYouTubeLesson && (videoStatus === 'processing' || youtubeProcessingStatus === 'processing');
+
+  useEffect(() => {
+    return () => {
+      if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
+    };
+  }, []);
 
   // If an existing video is attached but duration is still a default placeholder, auto-probe its metadata
   useEffect(() => {
@@ -121,13 +164,179 @@ export const LessonVideoUploadButton: React.FC<LessonVideoUploadButtonProps> = (
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      // Reset input so same file can be re-selected if needed
       e.target.value = '';
-      startUploadFlow(file);
+      const validationError = validateFile(file);
+      if (validationError) {
+        alert(validationError);
+        return;
+      }
+      setErrorMessage(null);
+      setSelectedFile(file);
+      setUploadStatus('select');
+      setUploadModalOpen(true);
+    }
+  };
+
+  const pollProcessingUntilReady = async (
+    videoId: string,
+    embedUrl: string,
+    file: File,
+    detectedMeta: { formatted: string; seconds: number } | null,
+    token: string | null,
+    attempts = 0
+  ) => {
+    if (attempts >= 24) {
+      // Stop background polling after ~2 minutes; video remains attached with processing status
+      return;
+    }
+    try {
+      const status = await pollYouTubeVideoStatus(videoId, lessonId, token);
+      if (status.videoStatus === 'ready') {
+        setYtStateLabel('Ready to play');
+        setUploadStatus('success');
+        onVideoUploaded(
+          embedUrl,
+          '',
+          file.name,
+          file.size,
+          detectedMeta?.formatted,
+          detectedMeta?.seconds,
+          {
+            videoProvider: 'youtube',
+            youtubeVideoId: videoId,
+            youtubePrivacyStatus: status.privacyStatus,
+            youtubeProcessingStatus: status.processingStatus,
+            videoStatus: 'ready'
+          }
+        );
+        return;
+      }
+      if (status.videoStatus === 'failed') {
+        setYtStateLabel('Failed');
+        setUploadStatus('error');
+        setErrorMessage(status.failureReason || 'YouTube video processing failed.');
+        return;
+      }
+      pollTimerRef.current = setTimeout(() => {
+        pollProcessingUntilReady(videoId, embedUrl, file, detectedMeta, token, attempts + 1);
+      }, 5000);
+    } catch {
+      pollTimerRef.current = setTimeout(() => {
+        pollProcessingUntilReady(videoId, embedUrl, file, detectedMeta, token, attempts + 1);
+      }, 6000);
+    }
+  };
+
+  const startYouTubeUploadFlow = async (file: File) => {
+    setErrorMessage(null);
+    setSelectedFile(file);
+    const metaPromise = extractVideoDuration(file).then((meta) => {
+      if (meta && onDurationDetected) {
+        onDurationDetected(meta.formatted, meta.seconds);
+      }
+      return meta;
+    });
+    durationPromiseRef.current = metaPromise;
+    setUploadModalOpen(true);
+    setUploadStatus('uploading');
+    setYtStateLabel('Preparing upload');
+    setProgressPercent(0);
+    setUploadedBytes(0);
+
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
+    const token = localStorage.getItem('strem_auth_token');
+
+    try {
+      const detectedMeta = await Promise.race([
+        metaPromise,
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500))
+      ]);
+
+      const result = await startYouTubeDirectUpload({
+        file,
+        lessonId,
+        lessonTitle,
+        courseId,
+        courseTitle,
+        durationFormatted: detectedMeta?.formatted,
+        deferLessonUpdate: false,
+        authToken: token,
+        signal: abortController.signal,
+        onProgress: (prog) => {
+          setYtStateLabel(prog.state);
+          setProgressPercent(prog.percent);
+          setUploadedBytes(prog.uploadedBytes);
+          if (prog.message) {
+            setErrorMessage(null);
+          }
+        }
+      });
+
+      setYtUploadedVideoId(result.videoId);
+      const finalMeta = (await durationPromiseRef.current) || detectedMeta;
+
+      if (result.videoStatus === 'ready') {
+        setYtStateLabel('Ready to play');
+        setUploadStatus('success');
+        onVideoUploaded(
+          result.embedUrl,
+          '',
+          file.name,
+          file.size,
+          finalMeta?.formatted,
+          finalMeta?.seconds,
+          {
+            videoProvider: 'youtube',
+            youtubeVideoId: result.videoId,
+            youtubePrivacyStatus: result.privacyStatus,
+            youtubeProcessingStatus: result.processingStatus,
+            videoStatus: 'ready'
+          }
+        );
+      } else if (result.videoStatus === 'failed') {
+        setYtStateLabel('Failed');
+        setUploadStatus('error');
+        setErrorMessage('YouTube rejected or failed to process this video. Existing lesson video was preserved.');
+      } else {
+        setYtStateLabel('Processing video');
+        setUploadStatus('processing');
+        onVideoUploaded(
+          result.embedUrl,
+          '',
+          file.name,
+          file.size,
+          finalMeta?.formatted,
+          finalMeta?.seconds,
+          {
+            videoProvider: 'youtube',
+            youtubeVideoId: result.videoId,
+            youtubePrivacyStatus: result.privacyStatus,
+            youtubeProcessingStatus: result.processingStatus,
+            videoStatus: 'processing'
+          }
+        );
+        pollProcessingUntilReady(result.videoId, result.embedUrl, file, finalMeta, token, 0);
+      }
+    } catch (err: any) {
+      if (err?.name === 'AbortError' || err?.message?.includes('cancelled')) {
+        setUploadStatus('idle');
+        setUploadModalOpen(false);
+      } else {
+        console.error('YouTube direct upload error:', err);
+        setYtStateLabel('Failed');
+        setUploadStatus('error');
+        setErrorMessage(err?.message || 'Direct YouTube upload failed. Existing lesson video was preserved.');
+      }
+    } finally {
+      abortControllerRef.current = null;
     }
   };
 
   const startUploadFlow = async (file: File) => {
+    if (selectedProvider === 'youtube') {
+      return startYouTubeUploadFlow(file);
+    }
     setErrorMessage(null);
     const validationError = validateFile(file);
     if (validationError) {
@@ -414,7 +623,10 @@ export const LessonVideoUploadButton: React.FC<LessonVideoUploadButtonProps> = (
   };
 
   const handleTriggerUpload = () => {
-    fileInputRef.current?.click();
+    setErrorMessage(null);
+    setSelectedFile(null);
+    setUploadStatus('select');
+    setUploadModalOpen(true);
   };
 
   const handleRemove = () => {
@@ -448,15 +660,27 @@ export const LessonVideoUploadButton: React.FC<LessonVideoUploadButtonProps> = (
               fontSize: '0.74rem',
               fontWeight: 600,
               borderRadius: '6px',
-              backgroundColor: '#E8F5E9',
-              color: '#2E7D32',
-              border: '1px solid #C8E6C9',
+              backgroundColor: isStillProcessing ? '#FFF8E1' : '#E8F5E9',
+              color: isStillProcessing ? '#E65100' : '#2E7D32',
+              border: isStillProcessing ? '1px solid #FFE0B2' : '1px solid #C8E6C9',
               whiteSpace: 'nowrap'
             }}
-            title={videoFilename ? `${videoFilename}${videoSize ? ` (${formatFileSize(videoSize)})` : ''}` : 'Google Drive video attached'}
+            title={
+              youtubeVideoId
+                ? `YouTube Unlisted (${youtubeVideoId}) — ${youtubeProcessingStatus || videoStatus || 'ready'}`
+                : videoFilename
+                ? `${videoFilename}${videoSize ? ` (${formatFileSize(videoSize)})` : ''}`
+                : 'Video attached'
+            }
           >
-            <CheckCircle2 size={13} color="#2E7D32" />
-            <span>Video Ready</span>
+            {isStillProcessing ? <Loader2 size={13} color="#E65100" /> : <CheckCircle2 size={13} color="#2E7D32" />}
+            <span>
+              {youtubeVideoId
+                ? isStillProcessing
+                  ? `YT Processing (${youtubeVideoId})`
+                  : `YouTube Ready (${youtubeVideoId})`
+                : 'Video Ready'}
+            </span>
           </span>
 
           {/* Direct Replace Video Button */}
@@ -562,10 +786,16 @@ export const LessonVideoUploadButton: React.FC<LessonVideoUploadButtonProps> = (
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.15rem', color: 'var(--color-plum)', fontWeight: 600 }}>
-                  {uploadStatus === 'success'
+                  {uploadStatus === 'select'
+                    ? 'Upload Lesson Video'
+                    : uploadStatus === 'processing'
+                    ? 'YouTube Processing Video'
+                    : uploadStatus === 'success'
                     ? 'Upload Complete'
                     : uploadStatus === 'error'
                     ? 'Upload Failed'
+                    : selectedProvider === 'youtube'
+                    ? 'Direct Upload to YouTube'
                     : 'Uploading Video to Google Drive'}
                 </h3>
                 <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
@@ -601,7 +831,77 @@ export const LessonVideoUploadButton: React.FC<LessonVideoUploadButtonProps> = (
                     {selectedFile.name}
                   </div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                    {formatFileSize(selectedFile.size)} • Resumable Google Drive Storage
+                    {formatFileSize(selectedFile.size)} • {selectedFile.type || selectedFile.name.split('.').pop()?.toUpperCase()} • {selectedProvider === 'youtube' ? 'Direct Browser-to-YouTube (Unlisted)' : 'Google Drive Storage'}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Provider & File Selection View */}
+            {uploadStatus === 'select' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <div>
+                  <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--color-plum)', marginBottom: '0.4rem' }}>
+                    Video Storage Provider
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedProvider('youtube')}
+                      style={{
+                        padding: '0.6rem 0.75rem',
+                        borderRadius: '8px',
+                        border: selectedProvider === 'youtube' ? '2px solid var(--color-berry)' : '1px solid var(--border-subtle)',
+                        backgroundColor: selectedProvider === 'youtube' ? '#FFF8F5' : '#FFFFFF',
+                        textAlign: 'left',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--color-plum)' }}>YouTube (Unlisted)</div>
+                      <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Direct browser upload</div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedProvider('google_drive')}
+                      style={{
+                        padding: '0.6rem 0.75rem',
+                        borderRadius: '8px',
+                        border: selectedProvider === 'google_drive' ? '2px solid var(--color-berry)' : '1px solid var(--border-subtle)',
+                        backgroundColor: selectedProvider === 'google_drive' ? '#FFF8F5' : '#FFFFFF',
+                        textAlign: 'left',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--color-plum)' }}>Google Drive</div>
+                      <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Private backend proxy</div>
+                    </button>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem' }}>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="btn btn-secondary btn-sm"
+                  >
+                    {selectedFile ? 'Change Video File' : 'Choose Video File'}
+                  </button>
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <button
+                      type="button"
+                      onClick={() => setUploadModalOpen(false)}
+                      className="btn btn-secondary btn-sm"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!selectedFile}
+                      onClick={() => selectedFile && startUploadFlow(selectedFile)}
+                      className="btn btn-primary btn-sm"
+                    >
+                      Start Upload
+                    </button>
                   </div>
                 </div>
               </div>
@@ -622,12 +922,14 @@ export const LessonVideoUploadButton: React.FC<LessonVideoUploadButtonProps> = (
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                  <span>{progressPercent}% completed</span>
+                  <span>{selectedProvider === 'youtube' ? `${ytStateLabel} • ${progressPercent}%` : `${progressPercent}% completed`}</span>
                   <span>{formatFileSize(uploadedBytes)} / {selectedFile ? formatFileSize(selectedFile.size) : ''}</span>
                 </div>
 
                 <div style={{ fontSize: '0.75rem', color: 'var(--color-plum)', opacity: 0.8, textAlign: 'center' }}>
-                  Chunk {currentChunk} of {totalChunks} • Direct private backend stream
+                  {selectedProvider === 'youtube'
+                    ? 'Direct browser-to-YouTube resumable transfer (zero Vercel video bandwidth)'
+                    : `Chunk ${currentChunk} of ${totalChunks} • Direct private backend stream`}
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
@@ -640,6 +942,25 @@ export const LessonVideoUploadButton: React.FC<LessonVideoUploadButtonProps> = (
                     Cancel Upload
                   </button>
                 </div>
+              </div>
+            )}
+
+            {/* YouTube Processing view */}
+            {uploadStatus === 'processing' && (
+              <div style={{ textAlign: 'center', padding: '1rem 0' }}>
+                <div style={{ fontSize: '0.95rem', fontWeight: 600, color: '#E65100', marginBottom: '0.4rem' }}>
+                  {ytStateLabel} — YouTube ID: <code>{ytUploadedVideoId}</code>
+                </div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
+                  Upload finished directly to YouTube (Unlisted). Checking processing status automatically...
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setUploadModalOpen(false)}
+                  className="btn btn-secondary btn-sm"
+                >
+                  Continue Editing (Check in Background)
+                </button>
               </div>
             )}
 
@@ -661,7 +982,7 @@ export const LessonVideoUploadButton: React.FC<LessonVideoUploadButtonProps> = (
                   <Check size={28} color="#2E7D32" />
                 </div>
                 <div style={{ fontSize: '0.95rem', fontWeight: 600, color: '#2E7D32', marginBottom: '0.3rem' }}>
-                  Video Ready on Google Drive
+                  {selectedProvider === 'youtube' ? `Video Ready on YouTube (${ytUploadedVideoId})` : 'Video Ready on Google Drive'}
                 </div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                   Associated with {lessonTitle}. Click "Save Masterclass" when done to publish your course changes.
@@ -708,14 +1029,14 @@ export const LessonVideoUploadButton: React.FC<LessonVideoUploadButtonProps> = (
                   </button>
                   {errorMessage?.includes('Admin Settings') ? (
                     <a
-                      href="/api/admin/storage/google-drive/auth"
+                      href={selectedProvider === 'youtube' ? '/api/admin/storage/youtube/auth' : '/api/admin/storage/google-drive/auth'}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn btn-primary btn-sm"
                       style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
                     >
                       <UploadCloud size={14} />
-                      <span>Authorize Google Drive Now</span>
+                      <span>{selectedProvider === 'youtube' ? 'Authorize YouTube Now' : 'Authorize Google Drive Now'}</span>
                     </a>
                   ) : selectedFile ? (
                     <button

@@ -255,7 +255,7 @@ export const CourseClassroom: React.FC = () => {
 
   return (
     <div style={{ backgroundColor: '#FDF7F5', minHeight: '100vh', paddingBottom: '4rem' }}>
-      
+
       {/* Classroom Top Bar */}
       <div style={{ backgroundColor: '#FFFFFF', borderBottom: '1px solid var(--border-subtle)', padding: '0.8rem 1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
@@ -327,11 +327,11 @@ export const CourseClassroom: React.FC = () => {
       {/* Main Classroom Layout: Player on Left, Modules Sidebar on Right */}
       <div className="container" style={{ marginTop: '2rem' }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '2rem' }} className="classroom-grid">
-          
+
           {/* Left Column: Video Player & Lesson Body */}
           <div>
-            
-            {/* HTML5 Video Player Container */}
+
+            {/* Video Player Container (YouTube Embed or Google Drive HTML5 Video) */}
             <div
               style={{
                 borderRadius: 'var(--radius-lg)',
@@ -343,37 +343,74 @@ export const CourseClassroom: React.FC = () => {
                 border: '1px solid var(--border-subtle)'
               }}
             >
-              <video
-                key={`${activeLesson.id}-${activeLesson.videoReference || (activeLesson as any).video_reference || ''}-${(activeLesson as any).driveFileId || (activeLesson as any).drive_file_id || ''}`}
-                controls
-                controlsList="nodownload"
-                disablePictureInPicture
-                onContextMenu={(e) => e.preventDefault()}
-                autoPlay
-                poster={course.thumbnail || (course as any).image}
-                src={(() => {
-                  const token = localStorage.getItem('strem_auth_token');
-                  const raw = activeLesson.videoReference || (activeLesson as any).video_reference || ((activeLesson as any).driveFileId || (activeLesson as any).drive_file_id ? `/api/videos/stream/${activeLesson.id}` : '');
-                  if (raw && raw.startsWith('/api/videos/stream/') && token && !raw.includes('token=')) {
-                    const sep = raw.includes('?') ? '&' : '?';
-                    return `${raw}${sep}token=${encodeURIComponent(token)}`;
-                  }
-                  return raw || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
-                })()}
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'contain'
-                }}
-              />
+              {(() => {
+                const rawRef = activeLesson.videoReference || (activeLesson as any).video_reference || '';
+                const ytId =
+                  (activeLesson as any).youtubeVideoId ||
+                  (activeLesson as any).youtube_video_id ||
+                  (rawRef.includes('youtube.com/embed/') ? rawRef.split('youtube.com/embed/')[1]?.split(/[?&]/)[0] : '');
+                const isYouTube =
+                  (activeLesson as any).videoProvider === 'youtube' ||
+                  (activeLesson as any).video_provider === 'youtube' ||
+                  Boolean(ytId);
+
+                if (isYouTube && ytId) {
+                  return (
+                    <iframe
+                      key={`yt-${activeLesson.id}-${ytId}`}
+                      src={`https://www.youtube.com/embed/${encodeURIComponent(ytId)}?rel=0&modestbranding=1`}
+                      title={activeLesson.title || 'Lesson Video'}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: '100%',
+                        height: '100%',
+                        border: 0
+                      }}
+                    />
+                  );
+                }
+
+                const token = localStorage.getItem('strem_auth_token');
+                const driveRef =
+                  rawRef ||
+                  ((activeLesson as any).driveFileId || (activeLesson as any).drive_file_id
+                    ? `/api/videos/stream/${activeLesson.id}`
+                    : '');
+                const videoSrc =
+                  driveRef && driveRef.startsWith('/api/videos/stream/') && token && !driveRef.includes('token=')
+                    ? `${driveRef}${driveRef.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`
+                    : driveRef || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
+
+                return (
+                  <video
+                    key={`${activeLesson.id}-${rawRef}-${(activeLesson as any).driveFileId || (activeLesson as any).drive_file_id || ''}`}
+                    controls
+                    controlsList="nodownload"
+                    disablePictureInPicture
+                    onContextMenu={(e) => e.preventDefault()}
+                    autoPlay
+                    poster={course.thumbnail || (course as any).image}
+                    src={videoSrc}
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'contain'
+                    }}
+                  />
+                );
+              })()}
             </div>
 
             {/* Lesson Title & Completion Controls */}
             <div style={{ backgroundColor: '#FFFFFF', borderRadius: 'var(--radius-lg)', padding: '1.8rem', marginTop: '1.5rem', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-sm)' }}>
-              
+
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '1.2rem', paddingBottom: '1.2rem', borderBottom: '1px solid var(--border-subtle)' }}>
                 <div>
                   <div style={{ fontSize: '0.78rem', textTransform: 'uppercase', color: 'var(--color-berry)', fontWeight: 600, letterSpacing: '0.06em' }}>
@@ -443,7 +480,7 @@ export const CourseClassroom: React.FC = () => {
 
             {/* Tabs: Overview, Resources, Instructor */}
             <div style={{ backgroundColor: '#FFFFFF', borderRadius: 'var(--radius-lg)', padding: '1.8rem', marginTop: '1.5rem', border: '1px solid var(--border-subtle)' }}>
-              
+
               <div style={{ display: 'flex', gap: '1.5rem', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.8rem', marginBottom: '1.2rem' }}>
                 <button
                   onClick={() => setActiveTab('overview')}
@@ -504,110 +541,110 @@ export const CourseClassroom: React.FC = () => {
                   : (Array.isArray((course as any).learning_outcomes) ? (course as any).learning_outcomes : []);
 
                 return (
-                <div>
-                  <h4 style={{ fontSize: '1.1rem', color: 'var(--color-plum)', marginBottom: '0.6rem' }}>Mastery Objectives</h4>
-                  {syncedOutcomes.length === 0 ? (
-                    <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-                      No mastery objectives listed for this course yet.
-                    </p>
-                  ) : (
-                  <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.92rem', color: 'var(--text-muted)' }}>
-                    {syncedOutcomes.map((o, idx) => (
-                      <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <CheckCircle size={14} color="var(--color-berry)" />
-                        {o}
-                      </li>
-                    ))}
-                  </ul>
-                  )}
+                  <div>
+                    <h4 style={{ fontSize: '1.1rem', color: 'var(--color-plum)', marginBottom: '0.6rem' }}>Mastery Objectives</h4>
+                    {syncedOutcomes.length === 0 ? (
+                      <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+                        No mastery objectives listed for this course yet.
+                      </p>
+                    ) : (
+                      <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.92rem', color: 'var(--text-muted)' }}>
+                        {syncedOutcomes.map((o, idx) => (
+                          <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <CheckCircle size={14} color="var(--color-berry)" />
+                            {o}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
 
-                  {/* Masterclass Certificate Unlock Box */}
-                  <div
-                    style={{
-                      marginTop: '1.8rem',
-                      backgroundColor: isAllCompleted ? '#FAF5EE' : '#FDFBFA',
-                      border: isAllCompleted ? '1px solid #E2BA55' : '1px solid #E2CBD1',
-                      borderRadius: 'var(--radius-md)',
-                      padding: '1.2rem',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '1rem',
-                      flexWrap: 'wrap'
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
-                      <div
-                        style={{
-                          width: '44px',
-                          height: '44px',
-                          borderRadius: '50%',
-                          backgroundColor: isAllCompleted ? '#FFF' : '#F5E6EB',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          border: isAllCompleted ? '1.5px solid #E2BA55' : '1.5px solid #D8C3C8',
-                          flexShrink: 0
-                        }}
-                      >
-                        {isAllCompleted ? (
-                          <Award size={22} color="#C59B27" />
-                        ) : (
-                          <Lock size={20} color="#84253B" />
-                        )}
-                      </div>
-                      <div>
-                        <div style={{ fontWeight: 600, color: '#5C1A29', fontSize: '0.96rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          Official Atelier Certificate of Completion
-                          {!isAllCompleted && (
-                            <span style={{ fontSize: '0.72rem', backgroundColor: '#F0E2E5', color: '#84253B', padding: '0.15rem 0.5rem', borderRadius: '4px', fontWeight: 600 }}>
-                              Locked
-                            </span>
+                    {/* Masterclass Certificate Unlock Box */}
+                    <div
+                      style={{
+                        marginTop: '1.8rem',
+                        backgroundColor: isAllCompleted ? '#FAF5EE' : '#FDFBFA',
+                        border: isAllCompleted ? '1px solid #E2BA55' : '1px solid #E2CBD1',
+                        borderRadius: 'var(--radius-md)',
+                        padding: '1.2rem',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '1rem',
+                        flexWrap: 'wrap'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
+                        <div
+                          style={{
+                            width: '44px',
+                            height: '44px',
+                            borderRadius: '50%',
+                            backgroundColor: isAllCompleted ? '#FFF' : '#F5E6EB',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            border: isAllCompleted ? '1.5px solid #E2BA55' : '1.5px solid #D8C3C8',
+                            flexShrink: 0
+                          }}
+                        >
+                          {isAllCompleted ? (
+                            <Award size={22} color="#C59B27" />
+                          ) : (
+                            <Lock size={20} color="#84253B" />
                           )}
                         </div>
-                        <div style={{ fontSize: '0.8rem', color: '#7A6B68', marginTop: '0.15rem' }}>
-                          {isAllCompleted
-                            ? 'All lessons across each module completed! Your verified diploma is unlocked for instant download.'
-                            : `Complete all ${totalLessons} lessons across each module to unlock this certificate (${completedCount} of ${totalLessons} completed).`}
+                        <div>
+                          <div style={{ fontWeight: 600, color: '#5C1A29', fontSize: '0.96rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            Official Atelier Certificate of Completion
+                            {!isAllCompleted && (
+                              <span style={{ fontSize: '0.72rem', backgroundColor: '#F0E2E5', color: '#84253B', padding: '0.15rem 0.5rem', borderRadius: '4px', fontWeight: 600 }}>
+                                Locked
+                              </span>
+                            )}
+                          </div>
+                          <div style={{ fontSize: '0.8rem', color: '#7A6B68', marginTop: '0.15rem' }}>
+                            {isAllCompleted
+                              ? 'All lessons across each module completed! Your verified diploma is unlocked for instant download.'
+                              : `Complete all ${totalLessons} lessons across each module to unlock this certificate (${completedCount} of ${totalLessons} completed).`}
+                          </div>
                         </div>
                       </div>
+                      {isAllCompleted ? (
+                        <button
+                          type="button"
+                          onClick={() => setIsCertModalOpen(true)}
+                          className="btn btn-primary btn-sm"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.45rem',
+                            backgroundColor: '#84253B',
+                            fontSize: '0.85rem'
+                          }}
+                        >
+                          <Award size={15} /> Download Certificate
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setIsCertModalOpen(true)}
+                          className="btn btn-secondary btn-sm"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.45rem',
+                            backgroundColor: '#F5F5F5',
+                            borderColor: '#E0E0E0',
+                            color: '#757575',
+                            fontSize: '0.85rem',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <Lock size={14} color="#9E9E9E" /> Locked • Complete All Lessons
+                        </button>
+                      )}
                     </div>
-                    {isAllCompleted ? (
-                      <button
-                        type="button"
-                        onClick={() => setIsCertModalOpen(true)}
-                        className="btn btn-primary btn-sm"
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.45rem',
-                          backgroundColor: '#84253B',
-                          fontSize: '0.85rem'
-                        }}
-                      >
-                        <Award size={15} /> Download Certificate
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setIsCertModalOpen(true)}
-                        className="btn btn-secondary btn-sm"
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.45rem',
-                          backgroundColor: '#F5F5F5',
-                          borderColor: '#E0E0E0',
-                          color: '#757575',
-                          fontSize: '0.85rem',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        <Lock size={14} color="#9E9E9E" /> Locked • Complete All Lessons
-                      </button>
-                    )}
                   </div>
-                </div>
                 );
               })()}
 
@@ -616,8 +653,8 @@ export const CourseClassroom: React.FC = () => {
                   Array.isArray(course.resources) && course.resources.length > 0
                     ? course.resources
                     : Array.isArray(activeLesson.resources) && activeLesson.resources.length > 0
-                    ? activeLesson.resources
-                    : [];
+                      ? activeLesson.resources
+                      : [];
 
                 return (
                   <div>
@@ -713,7 +750,7 @@ export const CourseClassroom: React.FC = () => {
           {/* Right Column: Interactive Curriculum Sidebar */}
           <div>
             <div style={{ backgroundColor: '#FFFFFF', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-subtle)', overflow: 'hidden', position: 'sticky', top: '100px', boxShadow: 'var(--shadow-sm)' }}>
-              
+
               <div style={{ padding: '1.2rem 1.4rem', borderBottom: '1px solid var(--border-subtle)', backgroundColor: 'var(--color-cream)' }}>
                 <h3 style={{ fontSize: '1.15rem', color: 'var(--color-plum)', margin: 0 }}>
                   Curriculum Modules
@@ -732,7 +769,7 @@ export const CourseClassroom: React.FC = () => {
 
                   return (
                     <div key={mod.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
-                      
+
                       {/* Module Toggle Header */}
                       <button
                         onClick={() => toggleModule(mod.id)}

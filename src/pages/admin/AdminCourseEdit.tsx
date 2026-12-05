@@ -2119,9 +2119,14 @@ export const AdminCourseEdit: React.FC = () => {
                             <LessonVideoUploadButton
                               lessonId={les.id}
                               lessonTitle={les.title || `Lesson ${lIdx + 1}`}
+                              courseTitle={title}
                               currentVideoReference={les.videoReference}
                               currentDuration={les.duration}
                               driveFileId={(les as any).driveFileId}
+                              videoProvider={(les as any).videoProvider}
+                              youtubeVideoId={(les as any).youtubeVideoId}
+                              youtubeProcessingStatus={(les as any).youtubeProcessingStatus}
+                              videoStatus={(les as any).videoStatus}
                               videoFilename={(les as any).videoFilename}
                               videoSize={(les as any).videoSize}
                               courseId={id || 'new'}
@@ -2145,7 +2150,7 @@ export const AdminCourseEdit: React.FC = () => {
                                   return next;
                                 });
                               }}
-                              onVideoUploaded={(streamUrl, driveFileId, filename, size, durationFormatted, durationSeconds) => {
+                              onVideoUploaded={(streamUrl, driveFileId, filename, size, durationFormatted, durationSeconds, youtubeMeta) => {
                                 setModules((prev) => {
                                   const prevLesson = prev[mIdx]?.lessons?.[lIdx];
                                   const prevDriveId = (prevLesson as any)?.driveFileId;
@@ -2164,9 +2169,24 @@ export const AdminCourseEdit: React.FC = () => {
                                                   ...(durationFormatted
                                                     ? { duration: durationFormatted, durationSeconds }
                                                     : {}),
-                                                  driveFileId,
+                                                  driveFileId: driveFileId || undefined,
                                                   videoFilename: filename,
-                                                  videoSize: size
+                                                  videoSize: size,
+                                                  ...(youtubeMeta
+                                                    ? {
+                                                        videoProvider: youtubeMeta.videoProvider,
+                                                        youtubeVideoId: youtubeMeta.youtubeVideoId,
+                                                        youtubePrivacyStatus: youtubeMeta.youtubePrivacyStatus,
+                                                        youtubeProcessingStatus: youtubeMeta.youtubeProcessingStatus,
+                                                        videoStatus: youtubeMeta.videoStatus
+                                                      }
+                                                    : {
+                                                        videoProvider: 'google_drive',
+                                                        youtubeVideoId: undefined,
+                                                        youtubePrivacyStatus: undefined,
+                                                        youtubeProcessingStatus: undefined,
+                                                        videoStatus: 'ready'
+                                                      })
                                                 }
                                               : l
                                           )
@@ -2195,7 +2215,12 @@ export const AdminCourseEdit: React.FC = () => {
                                                   videoReference: '',
                                                   driveFileId: undefined,
                                                   videoFilename: undefined,
-                                                  videoSize: undefined
+                                                  videoSize: undefined,
+                                                  videoProvider: undefined,
+                                                  youtubeVideoId: undefined,
+                                                  youtubePrivacyStatus: undefined,
+                                                  youtubeProcessingStatus: undefined,
+                                                  videoStatus: undefined
                                                 }
                                               : l
                                           )

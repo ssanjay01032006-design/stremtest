@@ -316,13 +316,13 @@ export const CourseDetail: React.FC = () => {
 
   return (
     <div style={{ backgroundColor: 'var(--color-cream)', minHeight: '100vh', paddingBottom: '6rem' }}>
-      
+
       {/* =========================================================================
           1. COURSE HERO & PRIMARY ENROLLMENT SECTION
           ========================================================================= */}
       <section className="course-hero-section" style={{ backgroundColor: '#FFFFFF', borderBottom: '1px solid var(--border-subtle)', paddingTop: '2.5rem', paddingBottom: '6rem', position: 'relative' }}>
         <div className="container">
-          
+
           {/* Breadcrumb Navigation */}
           <div style={{ fontSize: '0.85rem', color: 'var(--text-light)', marginBottom: '1.2rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <Link to="/" style={{ color: 'var(--color-berry)', textDecoration: 'none' }}>Home</Link>
@@ -333,7 +333,7 @@ export const CourseDetail: React.FC = () => {
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: '2.75rem', alignItems: 'center' }}>
-            
+
             {/* Left: Course Metadata & Primary Action */}
             <div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
@@ -583,7 +583,7 @@ export const CourseDetail: React.FC = () => {
           4. SHARED TAB CONTENT AREA (Full Width, No Chef Card Sidebar)
           ========================================================================= */}
       <div className="container" style={{ marginTop: '0.8rem' }}>
-        
+
         {/* TAB 1: ABOUT */}
         {displayedContentTab === 'about' && (
           <div
@@ -671,42 +671,42 @@ export const CourseDetail: React.FC = () => {
                 No learning outcomes listed for this course yet.
               </p>
             ) : (
-            <div className="learning-outcomes-grid">
-              {learningOutcomes.map((outcome, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: '0.9rem',
-                    padding: '1.25rem',
-                    backgroundColor: 'var(--color-cream)',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(220, 165, 175, 0.3)'
-                  }}
-                >
+              <div className="learning-outcomes-grid">
+                {learningOutcomes.map((outcome, idx) => (
                   <div
+                    key={idx}
                     style={{
-                      width: '28px',
-                      height: '28px',
-                      borderRadius: '50%',
-                      backgroundColor: 'rgba(169, 87, 104, 0.12)',
-                      color: 'var(--color-berry)',
                       display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                      marginTop: '2px'
+                      alignItems: 'flex-start',
+                      gap: '0.9rem',
+                      padding: '1.25rem',
+                      backgroundColor: 'var(--color-cream)',
+                      borderRadius: '12px',
+                      border: '1px solid rgba(220, 165, 175, 0.3)'
                     }}
                   >
-                    <Check size={16} strokeWidth={2.5} />
+                    <div
+                      style={{
+                        width: '28px',
+                        height: '28px',
+                        borderRadius: '50%',
+                        backgroundColor: 'rgba(169, 87, 104, 0.12)',
+                        color: 'var(--color-berry)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                        marginTop: '2px'
+                      }}
+                    >
+                      <Check size={16} strokeWidth={2.5} />
+                    </div>
+                    <div style={{ fontSize: '0.93rem', color: 'var(--color-plum)', lineHeight: 1.55, fontWeight: 500 }}>
+                      {outcome}
+                    </div>
                   </div>
-                  <div style={{ fontSize: '0.93rem', color: 'var(--color-plum)', lineHeight: 1.55, fontWeight: 500 }}>
-                    {outcome}
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
             )}
           </div>
         )}
@@ -1545,18 +1545,29 @@ export const CourseDetail: React.FC = () => {
               </button>
             </div>
             <div style={{ position: 'relative', paddingTop: '56.25%', backgroundColor: '#000' }}>
-              <video
-                key={previewVideoUrl}
-                controls
-                controlsList="nodownload"
-                disablePictureInPicture
-                onContextMenu={(e) => e.preventDefault()}
-                autoPlay
-                playsInline
-                preload="metadata"
-                src={previewVideoUrl}
-                style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'contain' }}
-              />
+              {previewVideoUrl.includes('youtube.com/embed/') ? (
+                <iframe
+                  key={previewVideoUrl}
+                  src={`${previewVideoUrl}${previewVideoUrl.includes('?') ? '&' : '?'}rel=0&modestbranding=1`}
+                  title={`Lesson Preview — ${course.title}`}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                  style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', border: 0 }}
+                />
+              ) : (
+                <video
+                  key={previewVideoUrl}
+                  controls
+                  controlsList="nodownload"
+                  disablePictureInPicture
+                  onContextMenu={(e) => e.preventDefault()}
+                  autoPlay
+                  playsInline
+                  preload="metadata"
+                  src={previewVideoUrl}
+                  style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'contain' }}
+                />
+              )}
             </div>
           </div>
         </div>,

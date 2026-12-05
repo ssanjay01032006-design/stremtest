@@ -12,9 +12,9 @@ if (!process.env.DATABASE_URL) {
 
 // Fallback IPs for Neon hosts in case local DNS refuses external domains
 const CANDIDATE_IPS = {
-  'api.c-8.us-east-2.aws.neon.tech': ['77.112.129.102', '3.142.41.151', '3.14.138.241'],
-  'ep-silent-union-bdr8bzds-pooler.c-8.us-east-2.aws.neon.tech': ['77.112.129.102', '3.142.41.151', '3.14.138.241'],
-  'ep-silent-union-bdr8bzds.c-8.us-east-2.aws.neon.tech': ['77.112.129.102', '3.142.41.151', '3.14.138.241']
+  'api.c-9.us-east-2.aws.neon.tech': ['77.113.120.60', '77.113.7.222', '3.147.219.177'],
+  'ep-young-darkness-beo2yfvr-pooler.c-9.us-east-2.aws.neon.tech': ['77.113.120.60', '77.113.7.222', '3.147.219.177'],
+  'ep-young-darkness-beo2yfvr.c-9.us-east-2.aws.neon.tech': ['77.113.120.60', '77.113.7.222', '3.147.219.177']
 };
 
 function tryFetch(url, targetIp, opts) {

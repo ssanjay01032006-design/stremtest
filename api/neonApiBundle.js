@@ -38767,7 +38767,7 @@ var require_dist_cjs16 = __commonJS({
 // server/neonApi.ts
 var import_client_s32 = __toESM(require_dist_cjs16(), 1);
 var import_node_http_handler5 = __toESM(require_dist_cjs7(), 1);
-import crypto13 from "crypto";
+import crypto14 from "crypto";
 import https4 from "https";
 
 // server/neonDb.ts
@@ -44083,10 +44083,9 @@ var export_types = ct.types;
 
 // server/neonDb.ts
 var CANDIDATE_IPS = {
-  "api.c-8.us-east-2.aws.neon.tech": ["77.112.129.102", "3.142.41.151", "3.14.138.241"],
-  "ep-silent-union-bdr8bzds-pooler.c-8.us-east-2.aws.neon.tech": ["77.112.129.102", "3.142.41.151", "3.14.138.241"],
-  "ep-silent-union-bdr8bzds.c-8.us-east-2.aws.neon.tech": ["77.112.129.102", "3.142.41.151", "3.14.138.241"],
-  "br-soft-queen-bdn8ofgg.storage.c-8.us-east-2.aws.neon.tech": ["18.119.63.132", "3.142.41.151"]
+  "api.c-9.us-east-2.aws.neon.tech": ["77.113.120.60", "77.113.7.222", "3.147.219.177"],
+  "ep-young-darkness-beo2yfvr-pooler.c-9.us-east-2.aws.neon.tech": ["77.113.120.60", "77.113.7.222", "3.147.219.177"],
+  "ep-young-darkness-beo2yfvr.c-9.us-east-2.aws.neon.tech": ["77.113.120.60", "77.113.7.222", "3.147.219.177"]
 };
 var keepAliveAgent = new https.Agent({
   keepAlive: true,
@@ -44176,9 +44175,11 @@ pe.fetchFunction = async (urlStr, opts = {}) => {
     throw lastErr || new Error(`Failed to connect to Neon database on ${hostname}`);
   }
 };
-var DEFAULT_DATABASE_URL = "postgresql://neondb_owner:npg_zDSxWUQ3nhd5@ep-silent-union-bdr8bzds-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require";
 function getDb() {
-  const dbUrl = process.env.DATABASE_URL || DEFAULT_DATABASE_URL;
+  const dbUrl = process.env.DATABASE_URL;
+  if (!dbUrl) {
+    throw new Error("DATABASE_URL environment variable is not set. Configure your isolated StreamTest database before running queries.");
+  }
   return ys(dbUrl);
 }
 function hashPassword(password) {
@@ -61180,15 +61181,620 @@ async function handleVideoStream(req, res, lessonId, getAuthenticatedUser2) {
   driveReq.end();
 }
 
+// server/youtubeStorage.ts
+import crypto13 from "crypto";
+var GOOGLE_AUTH_URL3 = "https://accounts.google.com/o/oauth2/v2/auth";
+var GOOGLE_TOKEN_URL3 = "https://oauth2.googleapis.com/token";
+var YOUTUBE_API_BASE = "https://www.googleapis.com/youtube/v3";
+var YOUTUBE_UPLOAD_API = "https://www.googleapis.com/upload/youtube/v3/videos";
+var YOUTUBE_SCOPES = [
+  "https://www.googleapis.com/auth/youtube.upload",
+  "https://www.googleapis.com/auth/youtube.readonly",
+  "https://www.googleapis.com/auth/userinfo.email"
+].join(" ");
+async function parseJsonBody2(req) {
+  return new Promise((resolve3, reject) => {
+    const chunks = [];
+    req.on("data", (c5) => chunks.push(Buffer.from(c5)));
+    req.on("end", () => {
+      const raw = Buffer.concat(chunks).toString("utf8").trim();
+      if (!raw) return resolve3({});
+      try {
+        resolve3(JSON.parse(raw));
+      } catch {
+        reject(new Error("Invalid JSON request body"));
+      }
+    });
+    req.on("error", reject);
+  });
+}
+function parseCookies2(req) {
+  const header = req.headers.cookie || "";
+  const result = {};
+  for (const part of header.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx > 0) {
+      const k5 = part.slice(0, idx).trim();
+      const v2 = part.slice(idx + 1).trim();
+      result[k5] = decodeURIComponent(v2);
+    }
+  }
+  return result;
+}
+function getYouTubeOAuthRedirectUri(req) {
+  const envUri = (process.env.YOUTUBE_REDIRECT_URI || "").trim();
+  if (envUri) {
+    return envUri;
+  }
+  const host = req.headers["x-forwarded-host"] || req.headers.host || "";
+  if (host.includes("localhost") || host.includes("127.0.0.1")) {
+    return "http://localhost:5173/api/admin/storage/youtube/callback";
+  }
+  if (host) {
+    const proto = req.headers["x-forwarded-proto"] || "https";
+    return `${proto}://${host}/api/admin/storage/youtube/callback`;
+  }
+  const appBase = process.env.APP_BASE_URL || "http://localhost:5173";
+  return `${appBase.replace(/\/$/, "")}/api/admin/storage/youtube/callback`;
+}
+async function ensureYouTubeSchema() {
+  const sql = getDb();
+  await sql`
+    CREATE TABLE IF NOT EXISTS youtube_storage (
+      id TEXT PRIMARY KEY,
+      connected_email TEXT,
+      channel_id TEXT,
+      channel_title TEXT,
+      refresh_token TEXT,
+      access_token TEXT,
+      token_expiry TIMESTAMPTZ,
+      is_connected BOOLEAN DEFAULT FALSE,
+      last_verified_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ DEFAULT NOW(),
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `;
+  await sql`ALTER TABLE lessons ADD COLUMN IF NOT EXISTS video_provider TEXT DEFAULT 'google_drive';`;
+  await sql`ALTER TABLE lessons ADD COLUMN IF NOT EXISTS youtube_video_id TEXT;`;
+  await sql`ALTER TABLE lessons ADD COLUMN IF NOT EXISTS youtube_privacy_status TEXT;`;
+  await sql`ALTER TABLE lessons ADD COLUMN IF NOT EXISTS youtube_processing_status TEXT;`;
+  await sql`ALTER TABLE lessons ADD COLUMN IF NOT EXISTS video_status TEXT;`;
+  await sql`ALTER TABLE lessons ADD COLUMN IF NOT EXISTS uploaded_at TIMESTAMPTZ;`;
+  await sql`ALTER TABLE lessons ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();`;
+}
+async function getValidYouTubeAccessToken() {
+  await ensureYouTubeSchema();
+  const sql = getDb();
+  const rows = await sql`
+    SELECT id, refresh_token, access_token, token_expiry, channel_id, channel_title, is_connected
+    FROM youtube_storage
+    WHERE id = 'default';
+  `;
+  if (rows.length === 0 || !rows[0].refresh_token || !rows[0].is_connected) {
+    throw new Error("YouTube account is not connected. Please authorize YouTube in Admin Settings.");
+  }
+  const record = rows[0];
+  const now = /* @__PURE__ */ new Date();
+  const expiry = record.token_expiry ? new Date(record.token_expiry) : /* @__PURE__ */ new Date(0);
+  if (record.access_token && expiry.getTime() - now.getTime() > 5 * 60 * 1e3) {
+    return {
+      accessToken: record.access_token,
+      channelId: record.channel_id || "",
+      channelTitle: record.channel_title || ""
+    };
+  }
+  const clientId = process.env.YOUTUBE_CLIENT_ID;
+  const clientSecret = process.env.YOUTUBE_CLIENT_SECRET;
+  if (!clientId || !clientSecret) {
+    throw new Error("YouTube OAuth client credentials (YOUTUBE_CLIENT_ID / YOUTUBE_CLIENT_SECRET) are not configured on the server.");
+  }
+  const params = new URLSearchParams({
+    client_id: clientId,
+    client_secret: clientSecret,
+    refresh_token: record.refresh_token,
+    grant_type: "refresh_token"
+  });
+  const res = await fetch(GOOGLE_TOKEN_URL3, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: params.toString()
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    await sql`
+      UPDATE youtube_storage
+      SET is_connected = FALSE, updated_at = NOW()
+      WHERE id = 'default';
+    `;
+    throw new Error(`Failed to refresh YouTube access token: ${errText}. Please reauthorize in Admin Settings.`);
+  }
+  const data = await res.json();
+  const newExpiry = new Date(Date.now() + (data.expires_in || 3600) * 1e3);
+  await sql`
+    UPDATE youtube_storage
+    SET access_token = ${data.access_token},
+        token_expiry = ${newExpiry.toISOString()},
+        last_verified_at = NOW(),
+        updated_at = NOW()
+    WHERE id = 'default';
+  `;
+  return {
+    accessToken: data.access_token,
+    channelId: record.channel_id || "",
+    channelTitle: record.channel_title || ""
+  };
+}
+async function handleYouTubeAuth(req, res, adminUser) {
+  const clientId = process.env.YOUTUBE_CLIENT_ID;
+  const clientSecret = process.env.YOUTUBE_CLIENT_SECRET;
+  if (!clientId || !clientSecret) {
+    res.statusCode = 500;
+    res.setHeader("Content-Type", "application/json");
+    res.end(
+      JSON.stringify({
+        error: "YouTube OAuth credentials (YOUTUBE_CLIENT_ID / YOUTUBE_CLIENT_SECRET) are not configured."
+      })
+    );
+    return;
+  }
+  const redirectUri = getYouTubeOAuthRedirectUri(req);
+  const nonce = crypto13.randomBytes(24).toString("hex");
+  const payload = JSON.stringify({ nonce, adminId: adminUser.userId, timestamp: Date.now() });
+  const b64 = Buffer.from(payload).toString("base64url");
+  const sig = crypto13.createHmac("sha256", clientSecret).update(b64).digest("base64url");
+  const state2 = `${b64}.${sig}`;
+  const authUrl = new URL(GOOGLE_AUTH_URL3);
+  authUrl.searchParams.set("client_id", clientId);
+  authUrl.searchParams.set("redirect_uri", redirectUri);
+  authUrl.searchParams.set("response_type", "code");
+  authUrl.searchParams.set("scope", YOUTUBE_SCOPES);
+  authUrl.searchParams.set("access_type", "offline");
+  authUrl.searchParams.set("prompt", "consent");
+  authUrl.searchParams.set("state", state2);
+  const isProduction = process.env.NODE_ENV === "production" || req.headers.host && !req.headers.host.includes("localhost") && !req.headers.host.includes("127.0.0.1");
+  const secureFlag = isProduction ? "; Secure" : "";
+  res.statusCode = 302;
+  res.setHeader("Location", authUrl.toString());
+  res.setHeader(
+    "Set-Cookie",
+    `strem_youtube_state=${nonce}; HttpOnly; Path=/; SameSite=Lax; Max-Age=600${secureFlag}`
+  );
+  res.end();
+}
+async function handleYouTubeCallback(rawUrl, req, res) {
+  const clientId = process.env.YOUTUBE_CLIENT_ID;
+  const clientSecret = process.env.YOUTUBE_CLIENT_SECRET;
+  if (!clientId || !clientSecret) {
+    res.statusCode = 302;
+    res.setHeader("Location", "/admin/settings?youtube_error=youtube_config_missing");
+    res.end();
+    return;
+  }
+  const parsedUrl = new URL(rawUrl, "http://localhost");
+  const code = parsedUrl.searchParams.get("code");
+  const state2 = parsedUrl.searchParams.get("state");
+  const error3 = parsedUrl.searchParams.get("error");
+  if (error3 || !code || !state2) {
+    res.statusCode = 302;
+    res.setHeader(
+      "Location",
+      `/admin/settings?youtube_error=youtube_auth_cancelled&message=${encodeURIComponent(error3 || "Authorization was cancelled")}`
+    );
+    res.end();
+    return;
+  }
+  const parts = state2.split(".");
+  if (parts.length !== 2) {
+    res.statusCode = 302;
+    res.setHeader("Location", "/admin/settings?youtube_error=invalid_youtube_state");
+    res.end();
+    return;
+  }
+  const [b64Payload, sig] = parts;
+  const expectedSig = crypto13.createHmac("sha256", clientSecret).update(b64Payload).digest("base64url");
+  if (sig !== expectedSig) {
+    res.statusCode = 302;
+    res.setHeader("Location", "/admin/settings?youtube_error=youtube_state_tampered");
+    res.end();
+    return;
+  }
+  try {
+    const decoded = JSON.parse(Buffer.from(b64Payload, "base64url").toString("utf8"));
+    const cookies = parseCookies2(req);
+    if (cookies["strem_youtube_state"] && cookies["strem_youtube_state"] !== decoded.nonce) {
+      res.statusCode = 302;
+      res.setHeader("Location", "/admin/settings?youtube_error=youtube_nonce_mismatch");
+      res.end();
+      return;
+    }
+  } catch {
+    res.statusCode = 302;
+    res.setHeader("Location", "/admin/settings?youtube_error=invalid_youtube_state");
+    res.end();
+    return;
+  }
+  const redirectUri = getYouTubeOAuthRedirectUri(req);
+  try {
+    await ensureYouTubeSchema();
+    const body = new URLSearchParams({
+      code,
+      client_id: clientId,
+      client_secret: clientSecret,
+      redirect_uri: redirectUri,
+      grant_type: "authorization_code"
+    });
+    const tokenRes = await fetch(GOOGLE_TOKEN_URL3, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString()
+    });
+    if (!tokenRes.ok) {
+      const errText = await tokenRes.text();
+      throw new Error(`Token exchange failed: ${errText}`);
+    }
+    const tokenData = await tokenRes.json();
+    if (!tokenData.access_token) {
+      throw new Error("No access token received from Google.");
+    }
+    let connectedEmail = "";
+    try {
+      const userinfoRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+        headers: { Authorization: `Bearer ${tokenData.access_token}` }
+      });
+      if (userinfoRes.ok) {
+        const u = await userinfoRes.json();
+        if (u.email) connectedEmail = u.email;
+      }
+    } catch {
+    }
+    let channelId = "";
+    let channelTitle = "";
+    try {
+      const chRes = await fetch(`${YOUTUBE_API_BASE}/channels?part=snippet&mine=true`, {
+        headers: { Authorization: `Bearer ${tokenData.access_token}` }
+      });
+      if (chRes.ok) {
+        const chData = await chRes.json();
+        if (chData.items && chData.items.length > 0) {
+          channelId = chData.items[0].id || "";
+          channelTitle = chData.items[0].snippet?.title || "";
+        }
+      }
+    } catch {
+    }
+    const expiry = new Date(Date.now() + (tokenData.expires_in || 3600) * 1e3);
+    const sql = getDb();
+    if (tokenData.refresh_token) {
+      await sql`
+        INSERT INTO youtube_storage (
+          id, connected_email, channel_id, channel_title,
+          refresh_token, access_token, token_expiry,
+          is_connected, last_verified_at, updated_at
+        )
+        VALUES (
+          'default', ${connectedEmail}, ${channelId}, ${channelTitle},
+          ${tokenData.refresh_token}, ${tokenData.access_token}, ${expiry.toISOString()},
+          TRUE, NOW(), NOW()
+        )
+        ON CONFLICT (id) DO UPDATE SET
+          connected_email = EXCLUDED.connected_email,
+          channel_id = EXCLUDED.channel_id,
+          channel_title = EXCLUDED.channel_title,
+          refresh_token = EXCLUDED.refresh_token,
+          access_token = EXCLUDED.access_token,
+          token_expiry = EXCLUDED.token_expiry,
+          is_connected = TRUE,
+          last_verified_at = NOW(),
+          updated_at = NOW();
+      `;
+    } else {
+      await sql`
+        UPDATE youtube_storage
+        SET connected_email = ${connectedEmail},
+            channel_id = ${channelId},
+            channel_title = ${channelTitle},
+            access_token = ${tokenData.access_token},
+            token_expiry = ${expiry.toISOString()},
+            is_connected = TRUE,
+            last_verified_at = NOW(),
+            updated_at = NOW()
+        WHERE id = 'default';
+      `;
+    }
+    res.statusCode = 302;
+    res.setHeader("Set-Cookie", "strem_youtube_state=; HttpOnly; Path=/; Max-Age=0");
+    res.setHeader("Location", "/admin/settings?youtube=connected");
+    res.end();
+  } catch (err) {
+    console.error("YouTube OAuth callback error:", err);
+    res.statusCode = 302;
+    res.setHeader(
+      "Location",
+      `/admin/settings?youtube_error=youtube_callback_failed&message=${encodeURIComponent(err?.message || "OAuth callback failed")}`
+    );
+    res.end();
+  }
+}
+async function handleYouTubeStatus(_req, res) {
+  try {
+    await ensureYouTubeSchema();
+    const sql = getDb();
+    const rows = await sql`
+      SELECT connected_email, channel_id, channel_title, is_connected, last_verified_at, refresh_token
+      FROM youtube_storage
+      WHERE id = 'default';
+    `;
+    if (rows.length === 0 || !rows[0].is_connected || !rows[0].refresh_token) {
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify({ connected: false }));
+      return;
+    }
+    const r5 = rows[0];
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json");
+    res.end(
+      JSON.stringify({
+        connected: true,
+        email: r5.connected_email || "",
+        channelId: r5.channel_id || "",
+        channelTitle: r5.channel_title || "",
+        lastVerifiedAt: r5.last_verified_at
+      })
+    );
+  } catch (err) {
+    res.statusCode = 500;
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify({ connected: false, error: err?.message || "Failed to read YouTube status" }));
+  }
+}
+async function handleYouTubeDisconnect(_req, res) {
+  try {
+    await ensureYouTubeSchema();
+    const sql = getDb();
+    await sql`
+      UPDATE youtube_storage
+      SET refresh_token = NULL,
+          access_token = NULL,
+          token_expiry = NULL,
+          is_connected = FALSE,
+          updated_at = NOW()
+      WHERE id = 'default';
+    `;
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify({ success: true }));
+  } catch (err) {
+    res.statusCode = 500;
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify({ error: err?.message || "Failed to disconnect YouTube account" }));
+  }
+}
+async function handleYouTubeCreateUploadSession(req, res) {
+  try {
+    const body = await parseJsonBody2(req);
+    const {
+      lessonId,
+      courseId,
+      lessonTitle: bodyLessonTitle,
+      courseTitle: bodyCourseTitle,
+      filename,
+      fileSize,
+      mimeType
+    } = body || {};
+    if (!filename || !fileSize || Number(fileSize) <= 0) {
+      res.statusCode = 400;
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify({ error: "Valid filename and fileSize are required." }));
+      return;
+    }
+    const contentType = typeof mimeType === "string" && mimeType.startsWith("video/") ? mimeType : "video/mp4";
+    await ensureYouTubeSchema();
+    const sql = getDb();
+    let resolvedCourseTitle = String(bodyCourseTitle || "StreamTest Course").trim();
+    let resolvedLessonTitle = String(bodyLessonTitle || filename).trim();
+    let resolvedDescription = `Lesson video for ${resolvedCourseTitle} \u2014 ${resolvedLessonTitle}`;
+    if (courseId) {
+      const courseRows = await sql`SELECT id, title FROM courses WHERE id = ${String(courseId)} LIMIT 1;`;
+      if (courseRows.length > 0 && courseRows[0].title) {
+        resolvedCourseTitle = courseRows[0].title;
+      }
+    }
+    if (lessonId) {
+      const lessonRows = await sql`SELECT id, title, description FROM lessons WHERE id = ${String(lessonId)} LIMIT 1;`;
+      if (lessonRows.length > 0) {
+        resolvedLessonTitle = lessonRows[0].title || resolvedLessonTitle;
+        if (lessonRows[0].description) {
+          resolvedDescription = `${resolvedCourseTitle} \u2014 ${resolvedLessonTitle}
+
+${lessonRows[0].description}`;
+        }
+      }
+    }
+    const { accessToken } = await getValidYouTubeAccessToken();
+    const browserOrigin = req.headers.origin || process.env.APP_BASE_URL || "http://localhost:5173";
+    const videoTitle = `${resolvedCourseTitle} \u2014 ${resolvedLessonTitle}`.slice(0, 100);
+    const metadata = {
+      snippet: {
+        title: videoTitle,
+        description: resolvedDescription.slice(0, 5e3),
+        categoryId: "27"
+        // Education
+      },
+      status: {
+        privacyStatus: "unlisted",
+        selfDeclaredMadeForKids: false
+      }
+    };
+    const initRes = await fetch(`${YOUTUBE_UPLOAD_API}?uploadType=resumable&part=snippet,status`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json; charset=UTF-8",
+        "X-Upload-Content-Length": String(Number(fileSize)),
+        "X-Upload-Content-Type": contentType,
+        Origin: browserOrigin
+      },
+      body: JSON.stringify(metadata)
+    });
+    if (!initRes.ok) {
+      const errText = await initRes.text();
+      throw new Error(`YouTube resumable upload initiation failed (${initRes.status}): ${errText}`);
+    }
+    const uploadUrl = initRes.headers.get("location");
+    if (!uploadUrl) {
+      throw new Error("YouTube did not return a resumable upload Location header.");
+    }
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json");
+    res.end(
+      JSON.stringify({
+        uploadUrl,
+        videoTitle,
+        privacyStatus: "unlisted"
+      })
+    );
+  } catch (err) {
+    console.error("YouTube create-upload-session error:", err);
+    res.statusCode = 500;
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify({ error: err?.message || "Failed to initiate YouTube upload session" }));
+  }
+}
+async function fetchYouTubeVideoMetadata(videoId) {
+  const { accessToken } = await getValidYouTubeAccessToken();
+  const res = await fetch(
+    `${YOUTUBE_API_BASE}/videos?part=status,processingDetails&id=${encodeURIComponent(videoId)}`,
+    {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    }
+  );
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Failed to fetch YouTube video status (${res.status}): ${errText}`);
+  }
+  const data = await res.json();
+  if (!data.items || data.items.length === 0) {
+    throw new Error(`YouTube video ${videoId} was not found.`);
+  }
+  const item = data.items[0];
+  return {
+    videoId: item.id,
+    privacyStatus: item.status?.privacyStatus || "unknown",
+    uploadStatus: item.status?.uploadStatus || "unknown",
+    failureReason: item.status?.failureReason,
+    processingStatus: item.processingDetails?.processingStatus || "processing",
+    partsProcessed: item.processingDetails?.processingProgress?.partsProcessed,
+    partsTotal: item.processingDetails?.processingProgress?.partsTotal
+  };
+}
+async function handleYouTubeCompleteUpload(req, res) {
+  try {
+    const body = await parseJsonBody2(req);
+    const { lessonId, youtubeVideoId, duration, deferLessonUpdate } = body || {};
+    if (!youtubeVideoId || typeof youtubeVideoId !== "string") {
+      res.statusCode = 400;
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify({ error: "youtubeVideoId is required." }));
+      return;
+    }
+    const meta = await fetchYouTubeVideoMetadata(youtubeVideoId.trim());
+    const videoStatus = meta.processingStatus === "succeeded" ? "ready" : meta.processingStatus === "failed" || meta.processingStatus === "terminated" ? "failed" : "processing";
+    const embedUrl = `https://www.youtube.com/embed/${meta.videoId}`;
+    if (lessonId && !deferLessonUpdate) {
+      await ensureYouTubeSchema();
+      const sql = getDb();
+      const existing = await sql`SELECT id FROM lessons WHERE id = ${String(lessonId)} LIMIT 1;`;
+      if (existing.length > 0) {
+        await sql`
+          UPDATE lessons
+          SET video_provider = 'youtube',
+              youtube_video_id = ${meta.videoId},
+              youtube_privacy_status = ${meta.privacyStatus},
+              youtube_processing_status = ${meta.processingStatus},
+              video_status = ${videoStatus},
+              video_reference = ${embedUrl},
+              duration = COALESCE(NULLIF(${String(duration || "")}, ''), duration),
+              uploaded_at = NOW(),
+              updated_at = NOW()
+          WHERE id = ${String(lessonId)};
+        `;
+      }
+    }
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json");
+    res.end(
+      JSON.stringify({
+        success: true,
+        videoId: meta.videoId,
+        embedUrl,
+        privacyStatus: meta.privacyStatus,
+        processingStatus: meta.processingStatus,
+        videoStatus
+      })
+    );
+  } catch (err) {
+    console.error("YouTube complete-upload error:", err);
+    res.statusCode = 500;
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify({ error: err?.message || "Failed to validate YouTube upload" }));
+  }
+}
+async function handleYouTubeVideoStatus(rawUrl, _req, res) {
+  try {
+    const parsedUrl = new URL(rawUrl, "http://localhost");
+    const videoId = parsedUrl.searchParams.get("videoId");
+    const lessonId = parsedUrl.searchParams.get("lessonId");
+    if (!videoId) {
+      res.statusCode = 400;
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify({ error: "videoId query parameter is required." }));
+      return;
+    }
+    const meta = await fetchYouTubeVideoMetadata(videoId.trim());
+    const videoStatus = meta.processingStatus === "succeeded" ? "ready" : meta.processingStatus === "failed" || meta.processingStatus === "terminated" ? "failed" : "processing";
+    if (lessonId) {
+      await ensureYouTubeSchema();
+      const sql = getDb();
+      await sql`
+        UPDATE lessons
+        SET youtube_privacy_status = ${meta.privacyStatus},
+            youtube_processing_status = ${meta.processingStatus},
+            video_status = ${videoStatus},
+            updated_at = NOW()
+        WHERE id = ${String(lessonId)} AND youtube_video_id = ${meta.videoId};
+      `;
+    }
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json");
+    res.end(
+      JSON.stringify({
+        videoId: meta.videoId,
+        privacyStatus: meta.privacyStatus,
+        processingStatus: meta.processingStatus,
+        uploadStatus: meta.uploadStatus,
+        failureReason: meta.failureReason,
+        videoStatus,
+        partsProcessed: meta.partsProcessed,
+        partsTotal: meta.partsTotal
+      })
+    );
+  } catch (err) {
+    res.statusCode = 500;
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify({ error: err?.message || "Failed to check YouTube video processing status" }));
+  }
+}
+
 // server/neonApi.ts
 var S3_HOST_IPS = {
-  "br-soft-queen-bdn8ofgg.storage.c-8.us-east-2.aws.neon.tech": "18.119.63.132",
-  "storage.c-8.us-east-2.aws.neon.tech": "18.119.63.132"
+  "br-nameless-shadow-be385s8t.storage.c-9.us-east-2.aws.neon.tech": "3.139.184.240",
+  "storage.c-9.us-east-2.aws.neon.tech": "3.139.184.240"
 };
 function getS3() {
-  const endpoint = process.env.AWS_ENDPOINT_URL_S3 || "https://br-soft-queen-bdn8ofgg.storage.c-8.us-east-2.aws.neon.tech";
-  const accessKeyId = process.env.AWS_ACCESS_KEY_ID || "nak_live_a59babbf885c4501aa6025aebda5d7a9";
-  const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY || "nsk_live_d9ce3a6253dff1837ff53dc7da62655f13111a7207df4336ad5b2aebad647072";
+  const endpoint = process.env.AWS_ENDPOINT_URL_S3;
+  const accessKeyId = process.env.AWS_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
   const region = process.env.AWS_REGION || "us-east-2";
   if (!endpoint || !accessKeyId || !secretAccessKey) {
     throw new Error("Neon Object Storage credentials not fully configured");
@@ -61218,7 +61824,7 @@ function getS3() {
   });
 }
 var loginRateLimitMap = /* @__PURE__ */ new Map();
-function parseCookies2(req) {
+function parseCookies3(req) {
   const list2 = {};
   const rc = req.headers.cookie;
   if (!rc) return list2;
@@ -61236,7 +61842,7 @@ function extractSessionToken(req) {
   if (authHeader && authHeader.startsWith("Bearer ")) {
     return authHeader.substring(7).trim();
   }
-  const cookies = parseCookies2(req);
+  const cookies = parseCookies3(req);
   if (cookies["strem_session"]) {
     return cookies["strem_session"].trim();
   }
@@ -61600,6 +62206,70 @@ async function handleNeonApi(req, res, next) {
       await handleDriveDisconnect(req, res);
       return;
     }
+    if (pathname === "/api/admin/storage/youtube/auth" && req.method === "GET") {
+      const adminSession = await getAuthenticatedUser(req);
+      if (!adminSession || adminSession.role !== "ADMIN") {
+        res.statusCode = 403;
+        res.end(JSON.stringify({ error: "Admin authentication required." }));
+        return;
+      }
+      await handleYouTubeAuth(req, res, adminSession);
+      return;
+    }
+    if (pathname === "/api/admin/storage/youtube/callback" && req.method === "GET") {
+      await handleYouTubeCallback(rawUrl, req, res);
+      return;
+    }
+    if (pathname === "/api/admin/storage/youtube/status" && req.method === "GET") {
+      const adminSession = await getAuthenticatedUser(req);
+      if (!adminSession || adminSession.role !== "ADMIN") {
+        res.statusCode = 403;
+        res.end(JSON.stringify({ error: "Admin authentication required." }));
+        return;
+      }
+      await handleYouTubeStatus(req, res);
+      return;
+    }
+    if (pathname === "/api/admin/storage/youtube/disconnect" && req.method === "POST") {
+      const adminSession = await getAuthenticatedUser(req);
+      if (!adminSession || adminSession.role !== "ADMIN") {
+        res.statusCode = 403;
+        res.end(JSON.stringify({ error: "Admin authentication required." }));
+        return;
+      }
+      await handleYouTubeDisconnect(req, res);
+      return;
+    }
+    if (pathname === "/api/admin/storage/youtube/create-upload-session" && req.method === "POST") {
+      const adminSession = await getAuthenticatedUser(req);
+      if (!adminSession || adminSession.role !== "ADMIN") {
+        res.statusCode = 403;
+        res.end(JSON.stringify({ error: "Admin authentication required." }));
+        return;
+      }
+      await handleYouTubeCreateUploadSession(req, res);
+      return;
+    }
+    if (pathname === "/api/admin/storage/youtube/complete-upload" && req.method === "POST") {
+      const adminSession = await getAuthenticatedUser(req);
+      if (!adminSession || adminSession.role !== "ADMIN") {
+        res.statusCode = 403;
+        res.end(JSON.stringify({ error: "Admin authentication required." }));
+        return;
+      }
+      await handleYouTubeCompleteUpload(req, res);
+      return;
+    }
+    if (pathname === "/api/admin/storage/youtube/video-status" && req.method === "GET") {
+      const adminSession = await getAuthenticatedUser(req);
+      if (!adminSession || adminSession.role !== "ADMIN") {
+        res.statusCode = 403;
+        res.end(JSON.stringify({ error: "Admin authentication required." }));
+        return;
+      }
+      await handleYouTubeVideoStatus(rawUrl, req, res);
+      return;
+    }
     if (pathname === "/api/admin/videos/initiate-upload" && req.method === "POST") {
       const adminSession = await getAuthenticatedUser(req);
       if (!adminSession || adminSession.role !== "ADMIN") {
@@ -61690,7 +62360,7 @@ async function handleSignUp(req, res) {
     }
     return;
   }
-  const userId = `usr_${Date.now()}_${crypto13.randomBytes(4).toString("hex")}`;
+  const userId = `usr_${Date.now()}_${crypto14.randomBytes(4).toString("hex")}`;
   const passwordHash = hashPassword(password);
   const role = "USER";
   await sql`
@@ -61702,7 +62372,7 @@ async function handleSignUp(req, res) {
     VALUES (${userId}, 'Enthusiastic baker learning with Strem.')
     ON CONFLICT (user_id) DO NOTHING;
   `;
-  const sessionToken = crypto13.randomBytes(32).toString("hex");
+  const sessionToken = crypto14.randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1e3);
   await sql`
     INSERT INTO sessions (id, user_id, role, expires_at)
@@ -61779,7 +62449,7 @@ async function handleSignIn(req, res) {
     return;
   }
   loginRateLimitMap.delete(cleanEmail);
-  const sessionToken = crypto13.randomBytes(32).toString("hex");
+  const sessionToken = crypto14.randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1e3);
   await sql`
     INSERT INTO sessions (id, user_id, role, expires_at)
@@ -61886,7 +62556,7 @@ async function ensurePasswordResetOtpTable() {
   `;
 }
 function hashOtpCode(email, otp) {
-  return crypto13.createHash("sha256").update(`${otp.trim()}:${email.trim().toLowerCase()}`).digest("hex");
+  return crypto14.createHash("sha256").update(`${otp.trim()}:${email.trim().toLowerCase()}`).digest("hex");
 }
 async function handleForgotPasswordSendOtp(req, res) {
   const data = await readJsonBody(req);
@@ -61916,9 +62586,9 @@ async function handleForgotPasswordSendOtp(req, res) {
   }
   await ensurePasswordResetOtpTable();
   await sql`DELETE FROM password_reset_otps WHERE LOWER(email) = LOWER(${cleanEmail});`;
-  const otpCode = String(crypto13.randomInt(1e5, 1e6));
+  const otpCode = String(crypto14.randomInt(1e5, 1e6));
   const otpHash = hashOtpCode(cleanEmail, otpCode);
-  const otpId = `otp_${Date.now()}_${crypto13.randomBytes(4).toString("hex")}`;
+  const otpId = `otp_${Date.now()}_${crypto14.randomBytes(4).toString("hex")}`;
   const expiresAt = new Date(Date.now() + 10 * 60 * 1e3).toISOString();
   await sql`
     INSERT INTO password_reset_otps (id, email, otp_hash, attempts, verified, expires_at)
@@ -62155,7 +62825,7 @@ async function handleCreateWhatsAppOrder(req, res) {
     const year2 = (/* @__PURE__ */ new Date()).getFullYear();
     const randPart = Math.floor(1e4 + Math.random() * 9e4);
     orderNumber = `ORD-${year2}-${randPart}`;
-    orderId = `ord_${Date.now()}_${crypto13.randomBytes(3).toString("hex")}`;
+    orderId = `ord_${Date.now()}_${crypto14.randomBytes(3).toString("hex")}`;
     await sql`
       INSERT INTO orders (id, order_number, user_id, order_type, status, total_amount, amount, course_id, course_title, payment_method)
       VALUES (${orderId}, ${orderNumber}, ${session.userId}, 'COURSE', 'PENDING', ${actualAmount}, ${actualAmount}, ${course.id}, ${course.title}, 'WHATSAPP_MANUAL');
@@ -62270,7 +62940,7 @@ async function handleProcessRazorpayCoursePayment(req, res) {
   }
   const rzpSecret = (process.env.RAZORPAY_KEY_SECRET || "").trim();
   if (rzpSecret && razorpayOrderId && razorpaySignature && razorpayPaymentId) {
-    const expectedSig = crypto13.createHmac("sha256", rzpSecret).update(`${razorpayOrderId}|${razorpayPaymentId}`).digest("hex");
+    const expectedSig = crypto14.createHmac("sha256", rzpSecret).update(`${razorpayOrderId}|${razorpayPaymentId}`).digest("hex");
     if (expectedSig !== razorpaySignature) {
       res.statusCode = 400;
       res.end(JSON.stringify({ error: "Razorpay payment signature verification failed." }));
@@ -62293,7 +62963,7 @@ async function handleProcessRazorpayCoursePayment(req, res) {
   const year2 = (/* @__PURE__ */ new Date()).getFullYear();
   const randPart = Math.floor(1e4 + Math.random() * 9e4);
   const orderNumber = `ORD-${year2}-${randPart}`;
-  const orderId = `ord_${Date.now()}_${crypto13.randomBytes(3).toString("hex")}`;
+  const orderId = `ord_${Date.now()}_${crypto14.randomBytes(3).toString("hex")}`;
   await sql`
     INSERT INTO orders (
       id, order_number, user_id, order_type, status,
@@ -62309,7 +62979,7 @@ async function handleProcessRazorpayCoursePayment(req, res) {
     INSERT INTO order_items (id, order_id, course_id, course_name_snapshot, price_at_purchase)
     VALUES (${`item_${orderId}`}, ${orderId}, ${course.id}, ${course.title}, ${actualAmount});
   `;
-  const payId = `pay_${Date.now()}_${crypto13.randomBytes(3).toString("hex")}`;
+  const payId = `pay_${Date.now()}_${crypto14.randomBytes(3).toString("hex")}`;
   await sql`
     INSERT INTO payments (id, order_id, payment_method, status, amount, confirmed_by, confirmed_at, created_at, updated_at)
     VALUES (${payId}, ${orderId}, 'RAZORPAY', 'CONFIRMED', ${actualAmount}, ${session.userId}, NOW(), NOW(), NOW());
@@ -62479,8 +63149,10 @@ async function handleCourseClassroom(courseId, req, res) {
     WHERE course_id = ${course.id}
     ORDER BY order_num ASC;
   `;
+  await ensureYouTubeSchema();
   const lessons = await sql`
-    SELECT id, module_id, title, description, video_reference, duration, is_preview, status, order_num
+    SELECT id, module_id, title, description, video_reference, duration, is_preview, status, order_num,
+           video_provider, youtube_video_id, youtube_privacy_status, youtube_processing_status, video_status
     FROM lessons
     WHERE course_id = ${course.id}
     ORDER BY order_num ASC;
@@ -62493,7 +63165,12 @@ async function handleCourseClassroom(courseId, req, res) {
       order: l3.order_num,
       videoReference: l3.video_reference || "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
       video_reference: l3.video_reference || "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-      isPreview: l3.is_preview
+      isPreview: l3.is_preview,
+      videoProvider: l3.video_provider || (l3.youtube_video_id ? "youtube" : "google_drive"),
+      youtubeVideoId: l3.youtube_video_id || void 0,
+      youtubePrivacyStatus: l3.youtube_privacy_status || void 0,
+      youtubeProcessingStatus: l3.youtube_processing_status || void 0,
+      videoStatus: l3.video_status || void 0
     }))
   }));
   const progressRows = await sql`
@@ -62660,8 +63337,11 @@ async function handleGetCourseDetail(idOrSlug, res) {
     SELECT id, title, description, order_num FROM modules
     WHERE course_id = ${course.id} ORDER BY order_num ASC;
   `;
+  await ensureYouTubeSchema();
   const lessons = await sql`
-    SELECT id, module_id, title, description, video_reference, duration, is_preview, status, order_num, drive_file_id, video_filename, video_size
+    SELECT id, module_id, title, description, video_reference, duration, is_preview, status, order_num,
+           drive_file_id, video_filename, video_size,
+           video_provider, youtube_video_id, youtube_privacy_status, youtube_processing_status, video_status
     FROM lessons WHERE course_id = ${course.id} ORDER BY order_num ASC;
   `;
   const modulesWithLessons = modules.map((m3) => ({
@@ -62674,7 +63354,12 @@ async function handleGetCourseDetail(idOrSlug, res) {
       isPreview: l3.is_preview,
       driveFileId: l3.drive_file_id,
       videoFilename: l3.video_filename,
-      videoSize: l3.video_size ? Number(l3.video_size) : void 0
+      videoSize: l3.video_size ? Number(l3.video_size) : void 0,
+      videoProvider: l3.video_provider || (l3.youtube_video_id ? "youtube" : "google_drive"),
+      youtubeVideoId: l3.youtube_video_id || void 0,
+      youtubePrivacyStatus: l3.youtube_privacy_status || void 0,
+      youtubeProcessingStatus: l3.youtube_processing_status || void 0,
+      videoStatus: l3.video_status || void 0
     }))
   }));
   const ratingNum = Number(course.rating) || 4.9;
@@ -63027,7 +63712,8 @@ async function handleAdminListCourses(req, res) {
     `,
     sql`
       SELECT id, module_id, course_id, title, description, video_reference, duration, is_preview,
-             status, order_num, drive_file_id, video_filename, video_size
+             status, order_num, drive_file_id, video_filename, video_size,
+             video_provider, youtube_video_id, youtube_privacy_status, youtube_processing_status, video_status
       FROM lessons
       ORDER BY order_num ASC;
     `
@@ -63046,7 +63732,12 @@ async function handleAdminListCourses(req, res) {
       order: Number(l3.order_num || 1),
       driveFileId: l3.drive_file_id || void 0,
       videoFilename: l3.video_filename || void 0,
-      videoSize: l3.video_size ? Number(l3.video_size) : void 0
+      videoSize: l3.video_size ? Number(l3.video_size) : void 0,
+      videoProvider: l3.video_provider || (l3.youtube_video_id ? "youtube" : "google_drive"),
+      youtubeVideoId: l3.youtube_video_id || void 0,
+      youtubePrivacyStatus: l3.youtube_privacy_status || void 0,
+      youtubeProcessingStatus: l3.youtube_processing_status || void 0,
+      videoStatus: l3.video_status || void 0
     };
     const arr = lessonsByMod.get(l3.module_id) || [];
     arr.push(formatted);
@@ -63316,10 +64007,17 @@ async function handleAdminSaveCourse(targetCourseId, req, res) {
       const lesDriveFileId = les.driveFileId || les.drive_file_id || null;
       const lesVideoFilename = les.videoFilename || les.video_filename || null;
       const lesVideoSize = les.videoSize || les.video_size ? Number(les.videoSize || les.video_size) : null;
+      const lesYoutubeId = les.youtubeVideoId || les.youtube_video_id || null;
+      const isYoutubeRef = typeof lesVideo === "string" && lesVideo.includes("youtube.com/embed/") || les.videoProvider === "youtube" || Boolean(lesYoutubeId);
       const isStreamRef = typeof lesVideo === "string" && lesVideo.startsWith("/api/videos/stream/");
       const effectiveDriveId = isStreamRef ? lesDriveFileId : null;
-      const effectiveFilename = isStreamRef ? lesVideoFilename : null;
-      const effectiveSize = isStreamRef ? lesVideoSize : null;
+      const effectiveProvider = isYoutubeRef ? "youtube" : isStreamRef ? "google_drive" : les.videoProvider || "google_drive";
+      const effectiveYoutubeId = isYoutubeRef ? lesYoutubeId : null;
+      const effectiveYoutubePrivacy = isYoutubeRef ? les.youtubePrivacyStatus || les.youtube_privacy_status || "unlisted" : null;
+      const effectiveYoutubeProcessing = isYoutubeRef ? les.youtubeProcessingStatus || les.youtube_processing_status || "processing" : null;
+      const effectiveVideoStatus = isYoutubeRef ? les.videoStatus || les.video_status || "processing" : isStreamRef ? "ready" : null;
+      const effectiveFilename = isStreamRef || isYoutubeRef ? lesVideoFilename : null;
+      const effectiveSize = isStreamRef || isYoutubeRef ? lesVideoSize : null;
       const prevDriveId = existingLessonDriveMap.get(lesId);
       if (prevDriveId) {
         if (!isStreamRef) {
@@ -63329,8 +64027,17 @@ async function handleAdminSaveCourse(targetCourseId, req, res) {
         }
       }
       await sql`
-        INSERT INTO lessons (id, module_id, course_id, title, description, video_reference, duration, is_preview, status, order_num, drive_file_id, video_filename, video_size)
-        VALUES (${lesId}, ${modId}, ${courseId}, ${lesTitle}, ${lesDesc}, ${lesVideo}, ${lesDuration}, ${lesIsPreview}, 'published', ${lesOrder}, ${effectiveDriveId}, ${effectiveFilename}, ${effectiveSize})
+        INSERT INTO lessons (
+          id, module_id, course_id, title, description, video_reference, duration, is_preview, status, order_num,
+          drive_file_id, video_filename, video_size,
+          video_provider, youtube_video_id, youtube_privacy_status, youtube_processing_status, video_status, uploaded_at, updated_at
+        )
+        VALUES (
+          ${lesId}, ${modId}, ${courseId}, ${lesTitle}, ${lesDesc}, ${lesVideo}, ${lesDuration}, ${lesIsPreview}, 'published', ${lesOrder},
+          ${effectiveDriveId}, ${effectiveFilename}, ${effectiveSize},
+          ${effectiveProvider}, ${effectiveYoutubeId}, ${effectiveYoutubePrivacy}, ${effectiveYoutubeProcessing}, ${effectiveVideoStatus},
+          ${isYoutubeRef ? (/* @__PURE__ */ new Date()).toISOString() : null}, NOW()
+        )
         ON CONFLICT (id) DO UPDATE SET
           title = EXCLUDED.title,
           description = EXCLUDED.description,
@@ -63338,16 +64045,22 @@ async function handleAdminSaveCourse(targetCourseId, req, res) {
           duration = EXCLUDED.duration,
           is_preview = EXCLUDED.is_preview,
           order_num = EXCLUDED.order_num,
+          video_provider = EXCLUDED.video_provider,
+          youtube_video_id = EXCLUDED.youtube_video_id,
+          youtube_privacy_status = EXCLUDED.youtube_privacy_status,
+          youtube_processing_status = EXCLUDED.youtube_processing_status,
+          video_status = EXCLUDED.video_status,
+          updated_at = NOW(),
           drive_file_id = CASE
             WHEN EXCLUDED.video_reference LIKE '/api/videos/stream/%' THEN COALESCE(EXCLUDED.drive_file_id, lessons.drive_file_id)
             ELSE NULL
           END,
           video_filename = CASE
-            WHEN EXCLUDED.video_reference LIKE '/api/videos/stream/%' THEN COALESCE(EXCLUDED.video_filename, lessons.video_filename)
+            WHEN EXCLUDED.video_reference LIKE '/api/videos/stream/%' OR EXCLUDED.video_provider = 'youtube' THEN COALESCE(EXCLUDED.video_filename, lessons.video_filename)
             ELSE NULL
           END,
           video_size = CASE
-            WHEN EXCLUDED.video_reference LIKE '/api/videos/stream/%' THEN COALESCE(EXCLUDED.video_size, lessons.video_size)
+            WHEN EXCLUDED.video_reference LIKE '/api/videos/stream/%' OR EXCLUDED.video_provider = 'youtube' THEN COALESCE(EXCLUDED.video_size, lessons.video_size)
             ELSE NULL
           END;
       `;

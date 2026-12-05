@@ -44,6 +44,50 @@ export const AdminSettings: React.FC = () => {
   const [driveNotice, setDriveNotice] = useState<string | null>(null);
   const [driveError, setDriveError] = useState<string | null>(null);
 
+  // YouTube Direct Upload Storage Status State
+  const [youtubeStatus, setYoutubeStatus] = useState<{
+    connected: boolean;
+    email?: string;
+    channelId?: string;
+    channelTitle?: string;
+    lastVerifiedAt?: string;
+  } | null>(null);
+  const [loadingYoutube, setLoadingYoutube] = useState(false);
+
+  const fetchYoutubeStatus = async () => {
+    setLoadingYoutube(true);
+    try {
+      const token = localStorage.getItem('strem_auth_token');
+      const res = await fetch('/api/admin/storage/youtube/status', {
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setYoutubeStatus(data);
+      }
+    } catch (err: any) {
+      console.warn('Failed fetching YouTube status:', err);
+    } finally {
+      setLoadingYoutube(false);
+    }
+  };
+
+  const handleDisconnectYoutube = async () => {
+    if (!window.confirm('Are you sure you want to disconnect this YouTube account? New direct YouTube uploads will be paused until reconnected.')) return;
+    try {
+      const token = localStorage.getItem('strem_auth_token');
+      await fetch('/api/admin/storage/youtube/disconnect', {
+        method: 'POST',
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+      fetchYoutubeStatus();
+    } catch (err: any) {
+      alert('Failed to disconnect YouTube: ' + err.message);
+    }
+  };
+
   const fetchDriveStatus = async () => {
     setLoadingDrive(true);
     try {
@@ -84,12 +128,20 @@ export const AdminSettings: React.FC = () => {
   useEffect(() => {
     fetchNeonStatus();
     fetchDriveStatus();
-    ecommerceApi.getStoreConfig().then(setStoreConfig).catch(() => {});
+    fetchYoutubeStatus();
+    ecommerceApi.getStoreConfig().then(setStoreConfig).catch(() => { });
 
     const params = new URLSearchParams(window.location.search);
     if (params.get('drive') === 'connected') {
       setDriveNotice('Google Drive video storage account successfully connected!');
       setTimeout(() => setDriveNotice(null), 8000);
+    } else if (params.get('youtube') === 'connected') {
+      setDriveNotice('YouTube account successfully connected for direct browser-to-YouTube uploads!');
+      setTimeout(() => setDriveNotice(null), 8000);
+    } else if (params.get('youtube_error')) {
+      const err = params.get('youtube_error');
+      const msg = params.get('message') || err;
+      setDriveError(`YouTube Connection Failed: ${decodeURIComponent(msg || '')}`);
     } else if (params.get('error')) {
       const err = params.get('error');
       const msg = params.get('message') || err;
@@ -170,7 +222,7 @@ export const AdminSettings: React.FC = () => {
 
   return (
     <div style={{ maxWidth: '820px', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-      
+
       <div>
         <h1 style={{ fontSize: '1.8rem', color: 'var(--color-plum)', fontWeight: 600 }}>
           Academy Settings & Defaults
@@ -262,7 +314,7 @@ export const AdminSettings: React.FC = () => {
 
         {/* 2-Column Grid: Postgres & Object Storage */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.2rem' }}>
-          
+
           {/* Card 1: Neon Postgres */}
           <div style={{
             backgroundColor: '#FAF7F7',
@@ -430,6 +482,80 @@ export const AdminSettings: React.FC = () => {
             )}
           </div>
 
+          {/* YouTube Direct Upload & Playback Card */}
+          <div style={{
+            backgroundColor: '#FAF7F6',
+            borderRadius: '12px',
+            padding: '1.25rem',
+            border: '1px solid #EAE2DF',
+            gridColumn: '1 / -1'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Film size={18} color="#C62828" />
+                <strong style={{ fontSize: '0.95rem', color: '#542C38' }}>YouTube Direct Upload &amp; Unlisted Playback</strong>
+              </div>
+              <span style={{
+                fontSize: '0.75rem',
+                fontWeight: 600,
+                padding: '0.2rem 0.6rem',
+                borderRadius: '999px',
+                backgroundColor: youtubeStatus?.connected ? '#E8F5E9' : '#FFF3E0',
+                color: youtubeStatus?.connected ? '#2E7D32' : '#E65100'
+              }}>
+                {youtubeStatus?.connected ? 'Connected' : 'Not Connected'}
+              </span>
+            </div>
+
+            <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: '0 0 1rem' }}>
+              Connect a dedicated personal Google account with YouTube Data API v3 (`youtube.upload`). Lesson videos upload directly from your browser to YouTube as Unlisted and stream via YouTube embed—bypassing Vercel origin bandwidth.
+            </p>
+
+            {youtubeStatus?.connected ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <div style={{ fontSize: '0.82rem', color: '#68454D', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                  {youtubeStatus.email && <div>Google Account: <strong>{youtubeStatus.email}</strong></div>}
+                  {youtubeStatus.channelTitle && <div>YouTube Channel: <strong>{youtubeStatus.channelTitle}</strong> {youtubeStatus.channelId ? <code>({youtubeStatus.channelId})</code> : null}</div>}
+                </div>
+                <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.25rem' }}>
+                  <button
+                    type="button"
+                    onClick={fetchYoutubeStatus}
+                    className="btn btn-secondary"
+                    style={{ fontSize: '0.8rem', padding: '0.4rem 0.8rem' }}
+                    disabled={loadingYoutube}
+                  >
+                    <RefreshCw size={13} style={{ marginRight: '0.3rem' }} /> Refresh Status
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDisconnectYoutube}
+                    className="btn btn-secondary"
+                    style={{ fontSize: '0.8rem', padding: '0.4rem 0.8rem', color: '#C62828', borderColor: '#FFCDD2' }}
+                  >
+                    Disconnect
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <div style={{ fontSize: '0.82rem', color: '#68454D' }}>
+                  One-time admin setup: Authorize your personal YouTube account to enable direct browser-to-YouTube uploads.
+                </div>
+                <div>
+                  <a
+                    href="/api/admin/storage/youtube/auth"
+                    className="btn btn-primary"
+                    style={{ fontSize: '0.85rem', padding: '0.55rem 1.25rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
+                  >
+                    <UploadCloud size={16} />
+                    <span>Authorize YouTube Account</span>
+                  </a>
+                </div>
+              </div>
+            )}
+          </div>
+
         </div>
 
         {/* Live Output Logs */}
@@ -467,7 +593,7 @@ export const AdminSettings: React.FC = () => {
 
       {/* General Settings Form */}
       <div style={{ backgroundColor: '#FFFFFF', borderRadius: 'var(--radius-lg)', padding: '2.5rem', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-sm)' }}>
-        
+
         {saved && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', backgroundColor: '#E8F5E9', color: '#2E7D32', padding: '0.8rem 1.2rem', borderRadius: 'var(--radius-md)', fontSize: '0.88rem', marginBottom: '1.5rem', border: '1px solid #C8E6C9' }}>
             <Check size={18} />
@@ -476,7 +602,7 @@ export const AdminSettings: React.FC = () => {
         )}
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-          
+
           <div>
             <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, color: 'var(--color-plum)', marginBottom: '0.4rem' }}>
               Academy Brand Name

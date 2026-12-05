@@ -2,12 +2,11 @@ import https from 'https';
 import crypto from 'crypto';
 import { neon, neonConfig } from '@neondatabase/serverless';
 
-// Fallback IPs for Neon Tech across Anycast edge and AWS Ohio endpoints
+// Optional custom IP overrides can be added here if needed for specific Neon endpoints
 const CANDIDATE_IPS: Record<string, string[]> = {
-  'api.c-8.us-east-2.aws.neon.tech': ['77.112.129.102', '3.142.41.151', '3.14.138.241'],
-  'ep-silent-union-bdr8bzds-pooler.c-8.us-east-2.aws.neon.tech': ['77.112.129.102', '3.142.41.151', '3.14.138.241'],
-  'ep-silent-union-bdr8bzds.c-8.us-east-2.aws.neon.tech': ['77.112.129.102', '3.142.41.151', '3.14.138.241'],
-  'br-soft-queen-bdn8ofgg.storage.c-8.us-east-2.aws.neon.tech': ['18.119.63.132', '3.142.41.151']
+  'api.c-9.us-east-2.aws.neon.tech': ['77.113.120.60', '77.113.7.222', '3.147.219.177'],
+  'ep-young-darkness-beo2yfvr-pooler.c-9.us-east-2.aws.neon.tech': ['77.113.120.60', '77.113.7.222', '3.147.219.177'],
+  'ep-young-darkness-beo2yfvr.c-9.us-east-2.aws.neon.tech': ['77.113.120.60', '77.113.7.222', '3.147.219.177']
 };
 
 const keepAliveAgent = new https.Agent({
@@ -108,10 +107,11 @@ neonConfig.fetchFunction = async (urlStr: any, opts: any = {}) => {
   }
 };
 
-export const DEFAULT_DATABASE_URL = 'postgresql://neondb_owner:npg_zDSxWUQ3nhd5@ep-silent-union-bdr8bzds-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require';
-
 export function getDb() {
-  const dbUrl = process.env.DATABASE_URL || DEFAULT_DATABASE_URL;
+  const dbUrl = process.env.DATABASE_URL;
+  if (!dbUrl) {
+    throw new Error('DATABASE_URL environment variable is not set. Configure your isolated StreamTest database before running queries.');
+  }
   return neon(dbUrl);
 }
 
