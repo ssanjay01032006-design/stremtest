@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { storageService } from '../../services/storage';
 import { useAuth } from '../../context/AuthContext';
 import { Course, Lesson, Module } from '../../types';
+import { CustomYouTubePlayer } from '../../components/course/CustomYouTubePlayer';
 import chefAnishaImg from '../../assets/chef-anisha.jpg';
 import {
   Play,
@@ -356,20 +357,11 @@ export const CourseClassroom: React.FC = () => {
 
                 if (isYouTube && ytId) {
                   return (
-                    <iframe
+                    <CustomYouTubePlayer
                       key={`yt-${activeLesson.id}-${ytId}`}
-                      src={`https://www.youtube.com/embed/${encodeURIComponent(ytId)}?rel=0&modestbranding=1`}
+                      videoId={ytId}
                       title={activeLesson.title || 'Lesson Video'}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                      allowFullScreen
-                      style={{
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        width: '100%',
-                        height: '100%',
-                        border: 0
-                      }}
+                      poster={course.thumbnail || (course as any).image}
                     />
                   );
                 }

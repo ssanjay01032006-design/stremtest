@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { Course, Review } from '../../types';
 import { CreamFlowNav, TabType } from '../../components/course/CreamFlowNav';
 import { CourseReviewForm } from '../../components/course/CourseReviewForm';
+import { CustomYouTubePlayer } from '../../components/course/CustomYouTubePlayer';
 import chefAnishaImg from '../../assets/chef-anisha.jpg';
 import {
   Star,
@@ -1546,13 +1547,11 @@ export const CourseDetail: React.FC = () => {
             </div>
             <div style={{ position: 'relative', paddingTop: '56.25%', backgroundColor: '#000' }}>
               {previewVideoUrl.includes('youtube.com/embed/') ? (
-                <iframe
+                <CustomYouTubePlayer
                   key={previewVideoUrl}
-                  src={`${previewVideoUrl}${previewVideoUrl.includes('?') ? '&' : '?'}rel=0&modestbranding=1`}
+                  videoId={previewVideoUrl.split('youtube.com/embed/')[1]?.split(/[?&]/)[0] || ''}
                   title={`Lesson Preview — ${course.title}`}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowFullScreen
-                  style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', border: 0 }}
+                  poster={course.thumbnail || (course as any).image}
                 />
               ) : (
                 <video
